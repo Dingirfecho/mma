@@ -65,7 +65,7 @@ python3 scripts/fetch_city.py /tmp/ov
 python3 scripts/build_city.py /tmp/ov
 ```
 
-Qué es real y qué no: las calles, sus nombres, las manzanas, la altura de cada medio lote y los árboles salen de datos medidos. Los colores, las fachadas, los techos, los autos y la gente son ilustrativos.
+Qué es real y qué no: las calles, sus nombres, las manzanas, la altura de cada medio lote y los árboles salen de datos medidos. Los colores, las fachadas, los techos, los autos y la gente son ilustrativos. La excepción es la puerta de La Cueva: su cartel sale de una foto (`apps/web/img/la-cueva.webp`).
 
 ## Fuentes
 

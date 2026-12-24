@@ -9,7 +9,7 @@ const WEB = join(__dirname, '../apps/web');
 const SIZES = { iphone: [440, 956, 3], ipad: [1032, 1376, 2], android: [400, 800, 2.7] };   // 1320 × 2868, 2064 × 2752, 1080 × 2160
 const ALL = ['es', 'en', 'pt', 'fr', 'el', 'hi'], asked = process.argv.slice(2), only = (all) => (all.some((x) => asked.includes(x)) ? all.filter((x) => asked.includes(x)) : all);
 const LANGS = only(ALL);
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.woff2': 'font/woff2' };
 const LOOK = { name: '', being: 'kitsune', form: 'f', skin: 0, hair: 'long', hairColor: 13, robe: 'hakama', color: 0, low: 9, trim: 3, shoes: 'bare', holds: 'bokken' };
 
 const server = createServer((q, r) => {

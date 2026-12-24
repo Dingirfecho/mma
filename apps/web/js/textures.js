@@ -169,6 +169,8 @@ const deep = (g, w, h, rand) => { const f = g.createLinearGradient(0, 0, 0, h); 
 const shingle = (g, w, h, rand) => { rect(g, '#8d8d8d', 0, 0, w, h); for (let r = 0; r < 8; r++) for (let c = -1; c < 9; c++) { const v = 205 + rand() * 50; g.fillStyle = `rgb(${v},${v},${v})`; g.beginPath(); g.roundRect(c * 8 + (r % 2 ? 4 : 0) + 0.5, r * 8 - 3, 7, 10, 3); g.fill(); } grain(g, w, h, rand, 0.08); };
 const lamp = (g, w, h, rand, glow) => { rect(g, '#ffffff', 0, 0, w, h); if (glow) rect(glow, '#ffc877', 0, 0, w, h); for (const q of [g, glow]) { if (!q) continue; q.fillStyle = '#5a352455'; for (let i = 0; i < 64; i += 16) { q.fillRect(i, 0, 2, h); q.fillRect(0, i, w, 2); } } };
 const fence = (g, w, h) => { g.clearRect(0, 0, w, h); rect(g, '#b8302c', 0, 0, w, 7); rect(g, '#22202a', 0, h - 6, w, 6); g.strokeStyle = '#22202a'; g.lineWidth = 3.4; for (let i = -64; i < 128; i += 16) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 64, 64); g.moveTo(i + 64, 0); g.lineTo(i, 64); g.stroke(); } };
+// The wall of small stones of La Cueva.
+const pebbles = (g, w, h, rand) => { rect(g, '#7d6a4a', 0, 0, w, h); for (let i = 0; i < 2600; i++) { g.fillStyle = ['#c9ab72', '#b8945a', '#dcc492', '#a5814d', '#cbb68c', '#8f7349'][Math.floor(rand() * 6)]; g.beginPath(); g.ellipse(rand() * w, rand() * h, 1.6 + rand() * 2.2, 1.2 + rand() * 1.6, rand() * 3, 0, 7); g.fill(); } grain(g, w, h, rand, 0.1); };
 const plain = (g, w, h, rand) => { rect(g, '#ffffff', 0, 0, w, h); grain(g, w, h, rand, 0.06); };
 
 // name: [width, height, painter, units along, units up, lit at night, cut out]
@@ -183,6 +185,7 @@ const DEFS = {
   shops: [256, 64, shops, 4, 0.8, 1], doors: [256, 64, doors, 4, 0.8, 1],
   asphalt: [256, 256, asphalt, 6, 6], tiles: [128, 128, tiles, 2, 2], grass: [256, 256, grass, 4, 4], roof: [128, 128, roof, 2, 2], earth: [256, 256, earth, 5, 5], plain: [64, 64, plain, 1, 1],
   ground: [256, 256, ground, 14, 14], water: [256, 256, water, 9, 9], deep: [64, 128, deep, 6, 13], shingle: [64, 64, shingle, 1, 1], lamp: [64, 64, lamp, 1, 1, 1], fence: [64, 64, fence, 0.65, 0.5, 0, 1],
+  pebbles: [128, 128, pebbles, 1.6, 1.6],
   leaf: [128, 128, leaves(['#274d2b', '#386a34', '#4e8440', '#6ba04c', '#94bf62']), 1, 1, 0, 1],
   tipa: [128, 128, leaves(['#4d6a1f', '#6b8a2c', '#8fae3b', '#b9cc52', '#f0d95c']), 1, 1, 0, 1],
   jacaranda: [128, 128, leaves(['#5a4391', '#7258ad', '#8f74c6', '#ab93dc', '#d0c0f2']), 1, 1, 0, 1],

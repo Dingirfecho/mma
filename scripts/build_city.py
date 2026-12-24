@@ -1,5 +1,5 @@
 """Arma la ciudad real, de cerca: apps/web/data/ciudad/*.bin (un archivo cada 1200 m) y su índice.
-Uso: python3 scripts/build_city.py /tmp/ov   (la carpeta de trabajo que llena scripts/fetch_city.py)
+Uso: python3 scripts/build_city.py /tmp/ov [casa]   (con "casa", solo la manzana de La Cueva; la carpeta de trabajo que llena scripts/fetch_city.py)
 - Calles, con su nombre: Overture Maps / OpenStreetMap.
 - Edificios: alturas medidas en fotos satelitales (Google Open Buildings 2.5D Temporal, 2023), tomadas en una
   grilla de medio lote (4,33 m) alineada con cada manzana.
@@ -214,13 +214,14 @@ def places(world):
     lines = G['lines']; far = []
     for g in [gyms[0], dict(id='luna', p=[-58.3687, -34.6021], R=6, a='Av. Eduardo Madero 470'), *gyms[1:]]:
         x, y = (g['p'][0] - LON0) * KX, (LAT0 - g['p'][1]) * KY; p = Point(x, y)
-        if g.get('casa'): # la esquina de Gaona y Bolivia, del lado sudeste; mira a la ochava
+        if g.get('casa'): # la esquina de Gaona y Bolivia, del lado sudeste; el local da a Gaona
             near = [k for k in tree.query(p.buffer(60)) if not E[k][3]]; gao = min((k for k in near if 'Gaona' in E[k][1]), key=lambda k: lines[k].distance(p)); bol = min((k for k in near if 'Bolivia' in E[k][1]), key=lambda k: lines[k].distance(p))
             corner = next(q for q in E[gao][2] if any(E[k][1] and 'Bolivia' in E[k][1] and q in (E[k][2][0], E[k][2][-1]) for k in near) and math.dist(q, (x, y)) < 30)
             along = lambda word, dx: max(((e[0] - corner[0], e[1] - corner[1]) for k in near if word in E[k][1] and corner in (E[k][2][0], E[k][2][-1]) for e in [E[k][2][1] if E[k][2][0] == corner else E[k][2][-2]]), key=lambda v: (v[0] * dx[0] + v[1] * dx[1]) / math.hypot(*v))
             u, v = along('Gaona', (1, -.6)), along('Bolivia', (.3, 1)); u, v = [(q[0] / math.hypot(*q), q[1] / math.hypot(*q)) for q in (u, v)]
             hu, hv = G['half'][gao], G['half'][bol]; s = abs(u[0] * v[1] - u[1] * v[0]); inn = (corner[0] + (u[0] * hv + v[0] * hu) / s, corner[1] + (u[1] * hv + v[1] * hu) / s) # la esquina del lote
-            d = (u[0] + v[0], u[1] + v[1]); l = math.hypot(*d); d = (d[0] / l, d[1] / l); o = (-d[0], -d[1]); R = 6.9; c = (inn[0] + d[0] * (R + 3), inn[1] + d[1] * (R + 3)); door = (inn[0] + o[0] * 1, inn[1] + o[1] * 1)
+            # el frente del local es la línea de Gaona y su costado derecho la esquina; el salón queda 5,7 m adentro
+            o = (u[1], -u[0]) if u[1] * v[0] - u[0] * v[1] < 0 else (-u[1], u[0]); R = 5.7; c = (inn[0] + u[0] * R - o[0] * R, inn[1] + u[1] * R - o[1] * R); door = (c[0] + o[0] * (R + 1.8), c[1] + o[1] * (R + 1.8))
             print('La Cueva: esquina', corner, 'lote', inn, 'medios anchos', hu, hv, 'centro', c)
         else:
             R = g.get('R', 3.5); w = key(re.split(r'\d', g.get('a', ''))[0]) if g.get('a') else set(); best = None
@@ -244,8 +245,8 @@ def places(world):
             if not best: print('sin lugar', g['id']); k = near[0]; q = lines[k].interpolate(lines[k].project(p)); best = ((x, y), (0, 1), (q.x, q.y), 0)
             c, o, door, d = best; far.append(d)
         taken.append((*c, R)); a = math.atan2(o[1], o[0]); z = R + (.4 if not g.get('casa') else 0); f, r = (math.cos(a), math.sin(a)), (-math.sin(a), math.cos(a))
-        reach = 40 if g.get('casa') else z
-        sq.append(Polygon([(c[0] + f[0] * i + r[0] * j, c[1] + f[1] * i + r[1] * j) for i, j in ((-z, -z), (-z, z), (reach, z), (reach, -z))]))
+        if g.get('casa'): w, d = (u[0] * 16.5, u[1] * 16.5), (v[0] * 18, v[1] * 18); a = (inn[0] - (u[0] + v[0]) * 3, inn[1] - (u[1] + v[1]) * 3); sq.append(Polygon([a, (inn[0] + w[0] - v[0] * 3, inn[1] + w[1] - v[1] * 3), (inn[0] + w[0] + d[0], inn[1] + w[1] + d[1]), (inn[0] + d[0] - u[0] * 3, inn[1] + d[1] - u[1] * 3)]))
+        else: sq.append(Polygon([(c[0] + f[0] * i + r[0] * j, c[1] + f[1] * i + r[1] * j) for i, j in ((-z, -z), (-z, z), (z, z), (z, -z))]))
         out[g['id']] = [T(c[0]), T(c[1]), round(o[0] * 1000), round(o[1] * 1000), T(door[0]), T(door[1])]
     far.sort(); print('del punto al lugar, en metros: mediana', round(far[len(far) // 2]), 'p90', round(far[len(far) * 9 // 10]), 'peor', round(far[-1])); return out, sq
 
@@ -269,7 +270,10 @@ def main():
     gyms, sq = places(world); G['carve'] = sq; G['ctree'] = STRtree(sq)
     b = land.bounds; todo = [(i, j) for i in range(math.floor(b[0] / TILE), math.floor(b[2] / TILE) + 1) for j in range(math.floor(b[1] / TILE), math.floor(b[3] / TILE) + 1)]
     todo.sort(key=lambda t: (max(abs(t[0] // 6), abs(t[1] // 6)), t[0] // 6, t[1] // 6, t))  # del centro hacia afuera
-    json.dump(dict(unit=U, tile=TILE // U, tiles=[f'{i}_{j}' for i, j in todo], gyms=gyms), open(f'{DATA}/ciudad.json', 'w'), separators=(',', ':'))
+    if sys.argv[2:] == ['casa']: old = json.load(open(f'{DATA}/ciudad.json')); old['gyms'] = gyms; json.dump(old, open(f'{DATA}/ciudad.json', 'w'), separators=(',', ':'))
+    else: json.dump(dict(unit=U, tile=TILE // U, tiles=[f'{i}_{j}' for i, j in todo], gyms=gyms), open(f'{DATA}/ciudad.json', 'w'), separators=(',', ':'))
+    if sys.argv[2:] == ['casa']: # solo la manzana de La Cueva
+        x, y = gyms['la-cueva'][:2]; print(tile((x * U // 10 // TILE, y * U // 10 // TILE))); return
     if len(sys.argv) > 2: n = int(sys.argv[2]); todo = [t for t in todo if max(abs(t[0]), abs(t[1])) <= n]
     done = []
     with Pool(4) as p:

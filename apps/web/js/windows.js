@@ -75,7 +75,7 @@ function rowOf(game, g) {
 }
 function homeCard(game) {
   const g = game.home, box = el('section', '', 'home'), text = el('div'), row = el('div', '', 'row');
-  row.append(button(t.enter, () => { panel.close(); game.jump(g); }, 'act main'), button(t.week, () => showGym(game, g), 'act'), outside(`https://www.instagram.com/${g.ig}/`, 'Instagram'));
+  row.append(button(t.enter, () => { panel.close(); game.enter(); }, 'act main'), button(t.week, () => showGym(game, g), 'act'), outside(`https://www.instagram.com/${g.ig}/`, 'Instagram'));
   text.append(el('h3', g.n), el('p', `${g.a}, ${place(g)}${game.me ? ` · ${far(g.away)}` : ''}`), el('p', discs(g), 'soft'), el('p', todayAt(g), 'today'), row);
   box.append(face(GUIDE), text);
   return box;

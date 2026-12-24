@@ -2,10 +2,9 @@
 // close by, the real city: its streets, its blocks and its buildings with the height measured from satellite
 // photos, and a dojo for every place of the guide. What is close is built in pieces around the walker.
 import {
-  BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, OctahedronGeometry, Mesh, MeshDepthMaterial, MeshLambertMaterial, RGBADepthPacking, ShapeUtils, Vector2,
+  BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, Mesh, MeshDepthMaterial, MeshLambertMaterial, RGBADepthPacking, ShapeUtils, Vector2,
 } from '../vendor/three.min.js';
 import { canvas, rng, texture, toTexture } from './textures.js';
-import { Clay } from './clay.js';
 import { CHUNK, floorsAt } from './city.js';
 import { stretch } from './names.js';
 
@@ -50,7 +49,6 @@ export function material(name) {
   m.onBeforeCompile = cutting;
   return (mats[name] = m);
 }
-const clayMat = new MeshLambertMaterial({ vertexColors: true });
 const depth = new MeshDepthMaterial({ depthPacking: RGBADepthPacking });
 depth.onBeforeCompile = cutting;
 let dark = 0;
@@ -129,6 +127,16 @@ function board(name, back, gold, w = 384, h = 104) {
   g.fillStyle = '#1b0f12'; g.fillText(text, w / 2 + 2, h / 2 + 4); g.fillStyle = gold; g.fillText(text, w / 2, h / 2 + 2);
   const m = new MeshLambertMaterial({ map: toTexture(c), emissive: C('#ffffff'), emissiveIntensity: 0.25 + 0.7 * dark });
   m.emissiveMap = m.map; signs.add(m);
+  return m;
+}
+/** The real sign of La Cueva, taken from a photo of its door. */
+let painted = null;
+function caveSign() {
+  const c = canvas(768, 256), g = c.getContext('2d'); g.fillStyle = '#2c3130'; g.fillRect(0, 0, 768, 256);
+  const map = toTexture(c), m = new MeshLambertMaterial({ map, emissive: C('#ffffff'), emissiveIntensity: 0.25 + 0.7 * dark }), draw = () => { g.drawImage(painted, 0, 0); map.needsUpdate = true; };
+  m.emissiveMap = map; signs.add(m);
+  painted ??= Object.assign(new Image(), { src: 'img/la-cueva.webp' });
+  if (painted.complete && painted.naturalWidth) draw(); else painted.addEventListener('load', draw);
   return m;
 }
 /** The board as one mesh on the front and one on the back. put(r, f) goes from the place's own measures to the map's. */
@@ -279,7 +287,7 @@ export class World {
   makeRoom(k) {
     k.cleared = true;
     const c = Math.cos(k.turn), s = Math.sin(k.turn), far = Math.hypot(k.n * k.da, k.m * k.db) / 2 + 4, mx = k.x + ((k.n * k.da) / 2) * c - ((k.m * k.db) / 2) * s, mz = k.z + ((k.n * k.da) / 2) * s + ((k.m * k.db) / 2) * c;
-    const here = this.gyms.filter((g) => Math.hypot(g.x - mx, g.z - mz) < far);
+    const here = this.gyms.filter((g) => !g.casa && Math.hypot(g.x - mx, g.z - mz) < far);
     if (!here.length) return;
     let out = '';
     for (let j = 0; j < k.m; j++) for (let i = 0; i < k.n; i++) {
@@ -374,21 +382,49 @@ export class World {
     return out3;
   }
 
-  /** La Cueva: a mountain with a lit cave, tatami in front and red flags. */
+  /**
+   * La Cueva as it is: the ground floor of a pale building on the corner of Gaona and Bolivia, with a kiosk next door.
+   * r = 1.9 is the corner and f = 1.9 the line of Gaona. Everything over the low walls is the lid, which goes away
+   * when the walker comes in, so that the class can be seen.
+   */
   cave(b, g) {
-    const { turn, put } = this.frame(g), k = new Clay(), r = rng(5), out = new Group(), rock = ['#7d7480', '#8d8390', '#6d6572', '#9a8f98'];
-    const ball = (x, y, f, s, col, more) => { const q = put(x, f); k.add(new OctahedronGeometry(1, 1), { at: [q[0], y, q[1]], size: s, turn: [r() * 3, r() * 3, r() * 3], color: col, shade: (v) => 0.78 + v * 0.3, ...more }); };
-    for (let i = 0; i < 46; i++) { const a = (i / 45) * Math.PI, R = 1.62 + r() * 0.5, f = -0.55 - r() * 1.5; ball(Math.cos(a) * R, Math.max(0.15, Math.sin(a) * (R + 0.15)), f, 0.46 + r() * 0.26, rock[i % 4]); }
-    for (let i = 0; i < 26; i++) ball((r() - 0.5) * 3.2, 1.2 + r() * 1.1, -0.9 - r() * 1.2, 0.5 + r() * 0.3, rock[i % 4]);
-    for (let i = 0; i < 9; i++) ball((r() - 0.5) * 1.5, 2.45 + r() * 0.75, -1.3 - r() * 0.5, 0.42 + r() * 0.2, i % 3 ? '#a79ca6' : '#f3f1f6'); // the peak
-    for (let i = 0; i < 12; i++) ball((r() < 0.5 ? -1 : 1) * (1.2 + r() * 0.9), 0.3 + r() * 1.7, -0.3 - r() * 0.6, [0.2, 0.12, 0.2], '#6f9a4a');
-    const box = (x, h, f, w, t, d, col, tex = 'plain') => { const q = put(x, f); b.box(tex, q[0], h, q[1], w, t, d, turn, C(col)); };
-    box(0, 0, 0, 4.5, 0.12, 4.5, '#cfc4b0', 'tiles'); box(0, 0.12, -1.45, 2.7, 1.9, 0.1, '#ffb257', 'lamp');
-    for (let i = 0; i < 6; i++) for (let j = 0; j < 5; j++) box(-1.375 + i * 0.55, 0.12, -1.1 + j * 0.55, 0.54, 0.07, 0.54, i > 0 && i < 5 && j > 0 && j < 4 ? '#c2352c' : '#27508f');
-    for (const x of [-1.95, 1.95]) { box(x, 0.12, 1.75, 0.1, 2.5, 0.1, '#5a3524'); box(x + (x > 0 ? -0.28 : 0.28), 1.35, 1.75, 0.5, 1.15, 0.03, '#b8302c'); box(x + (x > 0 ? -0.28 : 0.28), 1.75, 1.77, 0.3, 0.3, 0.03, '#f7d775'); }
-    for (const x of [-1.55, 1.55]) { box(x, 0.12, 0.35, 0.1, 1.3, 0.1, '#3a2a26'); box(x, 0.55, 0.35, 0.3, 0.78, 0.3, '#22202a'); box(x, 0.8, 0.35, 0.31, 0.1, 0.31, '#b8302c'); } // bags to hit
-    const m = new Mesh(k.geometry(), clayMat); m.castShadow = m.receiveShadow = true; out.add(m);
-    out.add(hang(put, g.out, 2.9, 1.95, 2.72, [[1, 0.12], [-1, -2.35]], board('La Cueva Dojo', '#1b1420', '#ffcf5a', 512, 136)));
+    const { turn, put } = this.frame(g), out = new Group(), lid = new Batch(), SKEW = 0.24, F = 1.9, B = -3.7, L = -3.55, y = 0.12, H = 2.6, TOP = 9.9;
+    const box = (x, h, f, w, t, d, col, tex = 'plain', to = lid) => { const q = put(x, f); to.box(tex, q[0], h, q[1], w, t, d, turn, C(col)); }, low = (...a) => box(...a.slice(0, 7), a[7] || 'plain', b);
+    const side = (f) => 1.9 + (F - f) * SKEW, shape = (k) => [put(L - k, F + k), put(1.62 + k, F + k), put(1.9 + k, F - 0.28 + k), put(side(B) + k, B - k), put(L - k, B - k)];
+    const walls = (to, P, tex, h0, h1, col, u = 0) => P.forEach((p, i) => { const q = P[(i + 1) % P.length], w = Array.isArray(tex) ? tex[i] : tex; if (w) to.wall(w, p, q, h0, h1, facing(p, q), C(col), u, 0.88, 1.03); });
+    const cap = (to, P, tex, h, col) => to.flat(tex, [P.map((p) => new Vector2(...p))], h, C(col));
+    // inside: the tatami, the bags and the sign at the back
+    const P = shape(0); cap(b, P, 'tiles', 0.12, '#cfc4b0'); walls(b, P, 'pebbles', 0, 0.5, '#ffffff');
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 7; j++) low(-1.375 + i * 0.55, 0.12, -1.85 + j * 0.55, 0.54, 0.07, 0.54, i > 0 && i < 5 && j > 0 && j < 6 ? '#c2352c' : '#27508f');
+    low(-1.78, 0.12, -0.9, 0.08, 0.9, 5.4, '#8a857d'); low(0.1, 0.12, -2.35, 3.7, 2.3, 0.1, '#3a3b40');
+    for (const x of [-1.2, 1.4]) { low(x, 0.12, -1.7, 0.1, 1.3, 0.1, '#3a2a26'); low(x, 0.55, -1.7, 0.3, 0.78, 0.3, '#22202a'); low(x, 0.8, -1.7, 0.31, 0.1, 0.31, '#b8302c'); }
+    out.add(hang(put, g.out, 3.06, 1.2, 2.22, [[1, -2.28]], caveSign()));
+    // the ground floor: the kiosk, a dark door, small stones and the front of the dojo
+    walls(lid, P, [null, 'pebbles', 'pebbles', 'party', 'party'], 0.5, H, '#ffffff'); { const p = put(L, F), q = put(1.62, F); lid.wall('pebbles', p, q, 0.12, H, [g.out[0], 0, g.out[1]], WHITE, 0, 0.9, 1); }
+    box(-2.75, y, F, 1.35, 1.5, 0.05, '#ffffff', 'shops'); box(-2.75, y + 1.45, F + 0.12, 1.5, 0.12, 0.3, '#2f7a4a'); box(-1.62, y, F, 0.44, 1.6, 0.05, '#26262b');
+    box(0.2, y + 1.6, F + 0.02, 3.4, 0.9, 0.1, '#7b756e');
+    box(-0.67, y, F + 0.02, 0.14, 1.42, 0.08, '#d9763a'); // the orange post
+    box(0.04, y, F, 1.36, 1.6, 0.08, '#17181b'); box(0.04, y + 0.06, F + 0.02, 1.16, 1.04, 0.07, '#7d97a6', 'lamp'); box(0.04, y + 1.14, F + 0.02, 1.16, 0.2, 0.07, '#52616c');
+    for (const x of [-0.56, 0.04, 0.64]) box(x, y, F + 0.05, 0.05, 1.36, 0.06, '#17181b');
+    for (let i = 0; i < 8; i++) box(-0.5 + i * 0.155, y + 1.42 + (i % 2) * 0.06, F + 0.06, 0.13, 0.035, 0.03, '#b9b3aa'); // the grille, rolled up
+    box(0.04, y + 1.36, F + 0.06, 1.3, 0.06, 0.05, '#3c3a3a');
+    for (const x of [-0.26, 0.34]) { box(x, y + 0.24, F + 0.08, 0.36, 0.5, 0.02, '#1d1e22'); box(x, y + 0.62, F + 0.09, 0.28, 0.07, 0.02, '#f6f3ea'); for (let i = 0; i < 4; i++) box(x, y + 0.31 + i * 0.07, F + 0.09, 0.24 - (i % 2) * 0.06, 0.025, 0.02, '#c9c5bc'); }
+    // along Bolivia, dark shutters between the stones
+    for (let i = 0; i < 4; i++) { const f0 = 1.2 - i * 1.25, p = put(side(f0) + 0.02, f0), q = put(side(f0 - 0.8) + 0.02, f0 - 0.8); lid.wall('plain', p, q, 0.12, 1.75, facing(p, q), C('#3b3836'), 0, 0.85, 1); }
+    // the flats: windows with shutters over Gaona, balconies with green cloth over Bolivia
+    const Q = shape(0.14);
+    walls(lid, Q, ['modern', 'plain', 'modern', 'party', 'party'], H, TOP, '#fbf7ec'); cap(lid, Q, 'roof', TOP, '#d8d6d2'); cap(lid, Q.slice().reverse(), 'plain', H, '#b9b2a4');
+    for (let h = H; h < TOP - 0.5; h++) for (const f of [0.75, -2.3]) {
+      const x = side(f) + 0.36, green = Math.round(h) % 2 || f < 0;
+      box(x, h, f, 0.44, 0.07, 1.25, '#efeadd'); box(x + 0.2, h + 0.07, f, 0.03, 0.36, 1.2, green ? '#1f7f5c' : '#3a3d40'); for (const k of [-0.6, 0.6]) box(x, h + 0.07, f + k, 0.42, 0.36, 0.03, green ? '#1f7f5c' : '#3a3d40');
+      box(side(f) + 0.13, h + 0.07, f, 0.04, 0.72, 0.8, '#40505a');
+    }
+    for (let h = H + 0.5; h < TOP; h += 2) box(-1.05, h, F + 0.2, 0.26, 0.2, 0.14, '#e9ecec'); // air conditioners
+    box(-0.6, TOP, -1.4, 1.5, 0.75, 1.3, '#e6dfd0', 'party');
+    this.lid = new Group(); this.lid.add(lid.meshes(), hang(put, g.out, 2.86, y + 1.58, y + 2.5, [[1, F + 0.13]], caveSign())); out.add(this.lid);
+    // on the pavement: the tree and the traffic lights
+    const t = put(-4.3, 2.75); this.tree(b, t[0], t[1], 1.35, 'leaf', rng(9));
+    low(1.75, 0, 2.85, 0.07, 2.5, 0.07, '#23354a'); low(1.75, 2.1, 2.92, 0.17, 0.44, 0.12, '#17181b'); [['#e5392f', 2.4], ['#5a4a1c', 2.27], ['#1f4a30', 2.14]].forEach(([c, h]) => low(1.75, h, 2.99, 0.1, 0.1, 0.02, c));
     return out;
   }
 

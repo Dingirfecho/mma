@@ -85,9 +85,9 @@ const hero = { x: 0, z: 0, facing: 0, path: [], then: null, moving: false, mesh:
 const crowd = [], cars = [], class_ = []; let teachers = [], fede = null;
 const spin = (m, want, k) => { m.rotation.y += ((((want - m.rotation.y) % TAU) + Math.PI * 3) % TAU - Math.PI) * k; };
 // The tatami of La Cueva is open to everyone.
-const onMat = (x, z) => { const h = game.home; if (!h) return false; const dx = x - h.x, dz = z - h.z, f = dx * h.out[0] + dz * h.out[1], r = dx * h.out[1] - dz * h.out[0]; return Math.abs(r) < 1.5 && f > -1.1 && f < 3.9; };
+const onMat = (x, z) => { const h = game.home; if (!h) return false; const dx = x - h.x, dz = z - h.z, f = dx * h.out[0] + dz * h.out[1], r = dx * h.out[1] - dz * h.out[0]; return Math.abs(r) < 1.5 && f > -1.9 && f < 2.9; };
 const open = (x, z) => streets.open(x, z) || onMat(x, z);
-const floor = (x, z) => { const h = game.home, dx = x - h.x, dz = z - h.z, f = dx * h.out[0] + dz * h.out[1]; return onMat(x, z) && f < 1.65 ? 0.2 : GROUND; };
+const floor = (x, z) => { const h = game.home, dx = x - h.x, dz = z - h.z, f = dx * h.out[0] + dz * h.out[1]; return onMat(x, z) && f < 1.85 ? 0.2 : GROUND; };
 
 function moveHero(dt, time) {
   const sx = keys.has('arrowright') - keys.has('arrowleft'), sy = keys.has('arrowdown') - keys.has('arrowup');
@@ -119,6 +119,9 @@ function moveHero(dt, time) {
   animate(hero.mesh.userData.figure, going ? 'walk' : hero.act?.pose || (onMat(hero.x, hero.z) ? 'guard' : 'idle'), hero.act ? time - hero.act.from : time * (going ? 1.15 : 1));
   if (state.follow && state.level) Object.assign(state.goal, { x: hero.x, z: hero.z });
   view.uHero.value.set(hero.x, hero.z);
+  const lid = world.lid, h = game.home, off = [hero.x - h.x, hero.z - h.z], f = off[0] * h.out[0] + off[1] * h.out[1], hidden = f > 1.8 && f < 9 && Math.abs(off[0] * h.out[1] - off[1] * h.out[0]) < 7 && Math.sin(state.yaw) * h.out[0] + Math.cos(state.yaw) * h.out[1] < 0.25;
+  const shut = !hidden && floor(hero.x, hero.z) === GROUND; // the building opens up when one comes in, or when it would hide the walker
+  if (lid && lid.visible !== shut) { lid.visible = shut; shadowAt.dirty = true; if (!shut && !hidden) face(h); }
 }
 let moves = 0;
 /** A punch or a kick, one after the other. */
@@ -233,6 +236,8 @@ game.write = () => write();
 game.dress = (look) => { game.look = cleanLook(look); store.set('look', JSON.stringify(game.look)); if (!hero.mesh) return; drop(hero.mesh); hero.mesh = stand(game.look, true); scene.add(hero.mesh); };
 /** Straight to the door of a place. */
 game.jump = (g) => { closeSpot(); curtain(() => { const d = doorOf(g); put(d.x, d.z); hero.facing = Math.atan2(-g.out[0], -g.out[1]); if (state.level < NEAR) state.level = FOOT; openSpot(g); }, doorOf(g)); };
+/** Onto the tatami of La Cueva, among the class. */
+game.enter = () => { closeSpot(); curtain(() => { const h = game.home; put(h.x + h.out[0] * 0.9, h.z + h.out[1] * 0.9); hero.facing = Math.atan2(-h.out[0], -h.out[1]); state.level = Math.max(FOOT, state.level); face(h); }, game.home); };
 /** On foot along the streets. When it is far, the walk starts a few blocks away. */
 game.walk = (g) => {
   closeSpot();
@@ -285,7 +290,8 @@ function showSpot() {
     portrait(pic, p.casa ? GUIDE : trainer(p));
     const a = el('a', t.go), star = button('', () => game.like(p), 'star'); a.href = routeLink(p); a.target = '_blank'; a.rel = 'noopener';
     star.innerHTML = icon('star'); star.setAttribute('aria-label', u.like); star.title = u.like; star.setAttribute('aria-pressed', String(game.liked.has(p.id)));
-    foot.append(star, a, button(p.casa ? t.week : u.details, () => showGym(game, p), 'main'));
+    if (p.casa) foot.append(star, button(t.enter, game.enter)); else foot.append(star);
+    foot.append(a, button(p.casa ? t.week : u.details, () => showGym(game, p), 'main'));
   } else if (guide) { portrait(pic, GUIDE); foot.append(button(t.guide.make, () => { closeSpot(); showCreator(game); }), button(u.guide, () => { closeSpot(); showGuide(game); }, 'main')); }
   foot.append(button(u.close, () => { closeSpot(); state.follow = true; canvas.focus({ preventScroll: true }); }));
   $('info').scrollTop = 0;
@@ -554,7 +560,7 @@ async function start() {
   try { [map, data, about] = await Promise.all([get('mundo'), get('gimnasios'), get('ciudad'), document.fonts.load('700 40px Alegreya')]); } catch (e) { console.error(e); stop(t.loadFail); return; }
   setOrigin(map.origin, about.unit); city = new City(about); streets = city.streets; K = map.unit / about.unit / 10; game.sources = data.fuentes; game.map = map; game.city = city;
   const at = (id) => { const [x, z, ox, oz, dx, dz] = about.gyms[id], l = Math.hypot(ox, oz); return { x: x / 10, z: z / 10, out: [ox / l, oz / l], door: [dx / 10, dz / 10] }; };
-  game.gyms = data.gimnasios.map((g, i) => ({ ...g, zone: g.z, ...at(g.id), i, kind: 'gym', r: g.casa ? 2.3 : 1.15, top: g.casa ? 3.9 : 2.3, k: norm([g.n, g.a, g.h, g.z].join(' ')) }));
+  game.gyms = data.gimnasios.map((g, i) => ({ ...g, zone: g.z, ...at(g.id), i, kind: 'gym', r: g.casa ? 2.3 : 1.15, top: g.casa ? 4.9 : 2.3, k: norm([g.n, g.a, g.h, g.z].join(' ')) }));
   game.home = game.gyms.find((g) => g.casa);
   const luna = { id: 'luna', sight: true, i: 0, r: 2, ...at('luna'), kind: 'sight', top: 3 };
   spots.push(...game.gyms, luna, { id: 'obelisco', kind: 'sight', top: 23, x: map.obelisco[0] * K, z: map.obelisco[1] * K });
@@ -575,10 +581,10 @@ async function start() {
   const pupil = (seed, d, r, f, look, pose, more) => { const q = rng(seed), mesh = stand({ ...randomLook(q, { being: false }), ...dressFor(d, q), face: 'none', neck: 'none', back: 'none', ...more }), [x, z] = spot(r, f); mesh.position.set(x, 0.2, z); mesh.rotation.y = turn + look; mesh.scale.setScalar(0.72); class_.push({ mesh, pose, phase: seed }); scene.add(mesh); };
   const spar = (a) => (time) => ['guard', 'punch', 'guard', 'kick'][Math.floor(time / 1.8 + a) % 4];
   pupil(11, 'mma', -0.42, -0.55, Math.PI / 2, spar(0)); pupil(23, 'mma', 0.42, -0.55, -Math.PI / 2, spar(2)); pupil(37, 'box', -1.22, 0.72, Math.PI * 1.05, () => 'punch'); pupil(41, 'bjj', 1.2, 0.9, Math.PI, () => 'bow', { belt: 5 }); pupil(53, 'muay', 1.2, 0.05, 0.1, spar(1));
-  const [fx, fz] = spot(-1.35, 2.25);
+  const [fx, fz] = spot(-2.5, 2.4);
   fede = { id: 'fede', kind: 'guide', top: 1.45, x: fx, z: fz, mesh: stand(GUIDE) };
-  fede.mesh.position.set(fx, 0.13, fz); fede.mesh.scale.setScalar(0.95); scene.add(fede.mesh); spots.push(fede);
-  put(...spot(0.3, 2.75)); hero.facing = turn; face(h);
+  fede.mesh.position.set(fx, GROUND, fz); fede.mesh.scale.setScalar(0.95); scene.add(fede.mesh); spots.push(fede);
+  put(...spot(1.1, 2.75)); hero.facing = turn; face(h);
   light(); state.yaw = facing();
   Object.assign(state, { x: hero.x, z: hero.z, zoom: zoomFor(state.level) });
   write();
