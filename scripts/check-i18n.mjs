@@ -1,10 +1,16 @@
-// Avisa si a un idioma le falta o le sobra una clave respecto de es.js.
-const keys = (o, p = '') => Object.entries(o).flatMap(([k, v]) => (v && typeof v === 'object' ? keys(v, p + k + '.') : [p + k]));
-const dir = new URL('../apps/web/js/i18n/', import.meta.url);
-const ref = keys((await import(new URL('es.js', dir))).default);
+// Checks that every language has the same texts as Spanish, and lists the ones left the same as in Spanish.
+// Run: node scripts/check-i18n.mjs
+const read = async (l) => (await import(`../apps/web/js/i18n/${l}.js`)).default;
+const paths = (o, p = '') => (typeof o === 'object' ? Object.entries(o).flatMap(([k, v]) => paths(v, `${p}.${k}`)) : [[p, o]]);
+const holes = (s) => (s.match(/\{\w+\}/g) || []).sort().join('');
+const optional = (k) => /^\.look\.beings\.\w+\.[12]$/.test(k); // some languages use one word for the three versions
+const ref = new Map(paths(await read('es')));
 let bad = 0;
-for (const c of ['en', 'pt', 'fr', 'el', 'hi']) {
-  const k = keys((await import(new URL(c + '.js', dir))).default), miss = ref.filter((x) => !k.includes(x)), extra = k.filter((x) => !ref.includes(x));
-  if (miss.length || extra.length) { bad = 1; console.log(c, 'falta', miss, 'sobra', extra); }
+for (const l of ['en', 'pt', 'fr', 'el', 'hi']) {
+  const mine = new Map(paths(await read(l)));
+  const missing = [...ref.keys()].filter((k) => !mine.has(k) && !optional(k)), extra = [...mine.keys()].filter((k) => !ref.has(k) && !optional(k)), differ = [...mine].filter(([k, v]) => ref.has(k) && holes(v) !== holes(ref.get(k))).map(([k]) => k);
+  if (missing.length || extra.length || differ.length) { bad++; console.log(l, { missing, extra, differ }); }
+  console.log(`${l}, same as Spanish: ${[...mine].filter(([k, v]) => ref.get(k) === v).map(([, v]) => v).join(' | ') || 'none'}`);
 }
-console.log(bad ? 'Hay diferencias' : 'Los seis idiomas están completos'); process.exit(bad);
+console.log(bad ? 'Languages differ.' : `OK: ${ref.size} texts in 6 languages.`);
+process.exit(bad ? 1 : 0);

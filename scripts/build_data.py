@@ -1,11 +1,10 @@
-"""Arma apps/web/data/gimnasios.json y plano.json.
+"""Arma apps/web/data/gimnasios.json. El mapa lo arma después build_world.py.
 Uso: pip install pyarrow shapely && python3 scripts/build_data.py /tmp/overture
-Baja de Overture Maps los lugares, partidos y avenidas la primera vez."""
+Baja de Overture Maps los lugares y los partidos la primera vez."""
 import collections, json, math, os, re, sys, unicodedata
 import pyarrow.compute as pc, pyarrow.dataset as ds, pyarrow.fs as pafs, pyarrow.parquet as pq
 from shapely import wkb
 from shapely.geometry import Point
-from shapely.ops import linemerge, unary_union
 
 VERSION = '2026-12-16.0'
 BOX = (-59.05, -35.1, -57.85, -34.25)
@@ -35,7 +34,6 @@ def fetch(name, path, extra=None, cols=None):
 
 places = fetch('places', 'theme=places/type=place', cols=['id', 'names', 'addresses', 'taxonomy', 'confidence', 'socials', 'phones', 'websites', 'bbox'])
 areas = fetch('areas', 'theme=divisions/type=division_area', pc.field('country') == 'AR', ['names', 'subtype', 'class', 'geometry'])
-roads = fetch('roads2', 'theme=transportation/type=segment', pc.field('class').isin(['motorway', 'trunk', 'primary', 'secondary']), ['names', 'class', 'geometry'])
 
 zones, caba = {}, None
 for a in areas:
@@ -198,24 +196,5 @@ with open(os.path.join(OUT, 'gimnasios.json'), 'w') as f:
     f.write('{"fecha":%s,"fuentes":%s,"gimnasios":[\n' % (json.dumps(data['fecha']), json.dumps(data['fuentes'])))
     f.write(',\n'.join(json.dumps(g, ensure_ascii=False, separators=(',', ':')) for g in data['gimnasios'])); f.write('\n]}\n')
 
-# Plano: partidos, barrios y avenidas en coordenadas enteras (1e-4 grados).
-def ring(g, tol):
-    g = g.simplify(tol); ps = g.geoms if g.geom_type == 'MultiPolygon' else [g]
-    return [[[round((x - BOX[0]) * 1e4), round((BOX[3] - y) * 1e4)] for x, y in p.exterior.coords] for p in ps if p.area > 1e-6]
-region = unary_union([g.buffer(0) for g in zones.values()])
-groups = collections.defaultdict(list)
-for r in roads:
-    g = wkb.loads(r['geometry'])
-    if g.intersects(region): groups[((r['names'] or {}).get('primary') or '', {'primary': 0, 'secondary': 2}.get(r['class'], 1))].append(g)
-lines = []
-for (name, big), gs in sorted(groups.items()):
-    m = linemerge(gs) if len(gs) > 1 else gs[0]
-    for g in (m.geoms if hasattr(m, 'geoms') else [m]):
-        c = [[round((x - BOX[0]) * 1e4), round((BOX[3] - y) * 1e4)] for x, y in g.simplify(.0002).coords]
-        lines.append([int(big), name, c])
-plano = dict(origen=[BOX[0], BOX[3]], escala=1e4,
-  zonas=[dict(n=k, c=[round(g.representative_point().x, 4), round(g.representative_point().y, 4)], r=ring(g, .0006)) for k, g in zones.items()],
-  barrios=[dict(n=k, c=[round(g.representative_point().x, 4), round(g.representative_point().y, 4)], r=ring(g, .0002)) for k, g in hoods], calles=lines)
-json.dump(plano, open(os.path.join(OUT, 'plano.json'), 'w'), ensure_ascii=False, separators=(',', ':'))
 print(len(final) + 1, 'gimnasios,', cured, 'curados;', collections.Counter(r['v'] for r in rows), collections.Counter(d for r in rows for d in r['d']), 'sin disciplina', sum(not r['d'] for r in rows))
 print(collections.Counter(r['z'] for r in rows))

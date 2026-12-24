@@ -3,45 +3,55 @@
 <head>
 <meta charset="utf-8">
 <title>Dónde Entreno</title>
-<meta name="claude:search" content="Guía de gimnasios de MMA, jiu jitsu, boxeo y artes marciales de CABA y Gran Buenos Aires. Se busca por disciplina, barrio o partido, en una lista y un mapa propio. Se ve en azul, blanco y rojo de ring, en seis idiomas.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Guía de gimnasios de MMA, jiu jitsu, boxeo y artes marciales de CABA y Gran Buenos Aires.">
-<meta property="og:title" content="Dónde Entreno">
-<meta property="og:description" content="MMA, jiu jitsu, boxeo y artes marciales en CABA y Gran Buenos Aires.">
-<link rel="icon" href="icon.svg">
+<meta name="claude:search" content="Dónde Entreno: isometric 3D map and guide of MMA, jiu jitsu, boxing and martial arts gyms in Buenos Aires city and Greater Buenos Aires. Starts at La Cueva Dojo, Av. Gaona 3198. Walk with your own character, filter by discipline and area, save favourites. Guía de gimnasios de artes marciales, CABA y GBA.">
+<meta name="description" content="Mapa isométrico y guía de gimnasios de MMA, jiu jitsu, boxeo y artes marciales de CABA y Gran Buenos Aires. Empieza en La Cueva.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#7d1424">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<header>
-  <div class="top">
-    <h1 id="name">Dónde Entreno</h1>
-    <select id="lang" aria-label="Idioma"></select>
+<canvas id="sky" aria-hidden="true"></canvas>
+<canvas id="map" tabindex="0"></canvas>
+<div id="pins"></div>
+
+<header class="win" id="banner"><h1 id="title">Dónde Entreno</h1><p id="subtitle"></p></header>
+<nav id="menu">
+  <div id="quick">
+    <button class="win" id="b-lang"></button>
+    <button class="win" id="b-person"></button>
+    <a class="win" id="b-whats" target="_blank" rel="noopener"></a>
   </div>
-  <p id="lead">MMA, jiu jitsu, boxeo y artes marciales en CABA y Gran Buenos Aires.</p>
-  <div class="find">
-    <input id="q" type="search" autocomplete="off" enterkeyhint="search">
-    <select id="zone"></select>
-    <button id="near" type="button"></button>
-  </div>
-  <div id="chips" class="chips" role="group"></div>
-</header>
-<div class="ropes" aria-hidden="true"><i></i><i></i><i></i></div>
-<main>
-  <section id="list">
-    <div class="bar"><p id="count" role="status"></p><label><input id="sure" type="checkbox"><span></span></label></div>
-    <p id="msg" role="status" hidden></p>
-    <ol id="cards"></ol>
-    <button id="more" type="button" hidden></button>
-    <footer id="foot"></footer>
-  </section>
-  <section id="mapbox">
-    <canvas id="map" tabindex="0"></canvas>
-    <div class="zoom"><button id="zin" type="button">+</button><button id="zout" type="button">−</button></div>
-    <p class="key"><span class="k2"></span><span class="k1"></span></p>
-    <button id="pick" type="button" hidden></button>
-  </section>
-</main>
-<button id="view" type="button"></button>
+  <button class="win main" id="b-guide"></button>
+  <button class="win" id="b-mine"></button>
+  <button class="win" id="b-near"></button>
+  <button class="win" id="b-more"></button>
+</nav>
+<div id="camera">
+  <button class="win" id="c-left"></button>
+  <button class="win" id="c-right"></button>
+  <button class="win" id="c-in"></button>
+  <button class="win" id="c-out"></button>
+  <button class="win" id="c-tilt"></button>
+  <button class="win" id="c-night"></button>
+  <button class="win" id="c-sound"></button>
+  <button class="win" id="c-me"></button>
+</div>
+
+<section class="win" id="info" hidden aria-live="polite">
+  <canvas id="i-face" width="200" height="200" aria-hidden="true"></canvas>
+  <div id="i-words"><h2 id="i-name"></h2><p id="i-where"></p><p id="i-text"></p><p id="i-far"></p></div>
+  <div id="i-foot"></div>
+</section>
+
+<section class="win" id="strip">
+  <p id="s-here"></p><p id="s-hint"></p>
+  <div id="s-ends"><button id="s-home"></button><button id="s-near"></button></div>
+</section>
+
+<dialog class="win" id="panel"><button id="p-close"></button><h2 id="p-title"></h2><div id="p-body"></div></dialog>
+<div id="fade"><p id="loading"></p></div>
+<p id="fail" class="win" hidden></p>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

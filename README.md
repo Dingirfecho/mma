@@ -16,8 +16,13 @@ Después, abrir `http://localhost:8000/apps/web/`.
 
 ## Qué hace
 
-- Busca por nombre, barrio, calle, zona o disciplina, en una lista y en un mapa propio.
+- Muestra la ciudad como una maqueta isométrica con las avenidas, el río y los barrios reales. Cada gimnasio tiene su edificio y se llega caminando.
+- Empieza en la puerta de La Cueva, donde recibe Fede.
+- Tiene un creador de personajes con ropa de artes marciales y razas de fantasía y del folklore japonés, coreano y chino.
+- La guía busca por nombre, barrio, calle, zona o disciplina.
 - "Cerca mío" ordena por distancia en línea recta. La ubicación no sale del navegador.
+- Guarda favoritos y lugares donde ya se entrenó. Se exportan como imagen o como copia para otro equipo.
+- La música es original y se sintetiza en el navegador.
 - Cada lugar tiene su enlace para compartir (`#la-cueva`) y dice de dónde salió el dato.
 - Está en español, inglés, portugués, francés, griego e hindi.
 
@@ -36,6 +41,8 @@ La disciplina de los lugares sin confirmar se dedujo del nombre o del rubro. Cua
 - `scripts/lacueva.json`: ficha y horarios de La Cueva.
 - `scripts/curado.json`: los gimnasios cotejados a mano, los que hay que excluir y las disciplinas corregidas.
 - `apps/web/js/config.js`: nombre y dominio.
+- `apps/web/js/guide.js`: Fede y el número de WhatsApp.
+- `apps/web/js/beings.js`: las razas. `wardrobe.js` y `people.js`: la ropa.
 - `apps/web/js/i18n/`: los textos. `node scripts/check-i18n.mjs` avisa si falta algo en algún idioma.
 
 Después de tocar los dos primeros hay que rehacer los datos. La primera vez baja la zona desde Overture Maps:
@@ -43,6 +50,7 @@ Después de tocar los dos primeros hay que rehacer los datos. La primera vez baj
 ```
 pip install pyarrow shapely
 python3 scripts/build_data.py /tmp/overture
+python3 scripts/build_world.py /tmp/overture
 ```
 
 ## Fuentes
@@ -50,4 +58,4 @@ python3 scripts/build_data.py /tmp/overture
 - Lugares, límites y avenidas: [Overture Maps](https://overturemaps.org), versión 2026-12-16, con datos de Meta, Foursquare, Microsoft y © OpenStreetMap contributors (ODbL).
 - Webs de los gimnasios: La Cueva, Breakers MMA, MMA GOA, United Fight Center, PFC, Sukata, KMT, Club Center y Fusion Gym.
 - Guías: Wellhub, dondepracticar.com.ar, bjj.space, matdrop.com, gimnasios.com y la lista de escuelas de mmaargentina.com.ar.
-- Tipografías: Sofia Sans y Khand (OFL).
+- Tipografías: Alegreya y Tiro Devanagari Hindi (OFL). Gráficos: three.js (MIT).
