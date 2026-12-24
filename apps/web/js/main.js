@@ -307,7 +307,7 @@ function movePins() {
     if (area && (hit || (far0 && s.caba) || (!far0 && !s.caba && state.zoom > 5))) continue;
     const b = pinFor(n++);
     if (b._s !== s || b._t !== text) { b._s = s; b._t = text; b.firstChild.textContent = text; b.setAttribute('aria-label', text); }
-    b.className = `pin ${s.kind}${s.casa ? ' casa' : ''}${s.kind === 'gym' ? ` v${s.v}` : ''}${on ? ' on' : ''}${!on && (s.casa ? hits(taken, label) : !wants || hit) ? ' mute' : ''}${small && !big ? ' tiny' : ''}${game.trained.has(s.id) ? ' done' : ''}${game.liked.has(s.id) ? ' liked' : ''}`;
+    b.className = `pin ${s.kind}${s.casa ? ' casa' : ''}${s.kind === 'gym' ? ` v${s.v}` : ''}${on ? ' on' : ''}${(s.casa || on ? hits(taken, label) : !wants || hit) ? ' mute' : ''}${small && !big ? ' tiny' : ''}${game.trained.has(s.id) ? ' done' : ''}${game.liked.has(s.id) ? ' liked' : ''}`;
     b.hidden = false; b.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) translate(-50%,${area ? '-50%' : '-100%'})`;
     if (!area) used.push(dot);
     if (area || (wants && !hit) || s.casa) used.push(label);

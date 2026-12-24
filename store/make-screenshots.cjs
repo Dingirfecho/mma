@@ -1,5 +1,5 @@
 // Takes the store screenshots from the real guide, in the six languages and the three sizes the stores ask for.
-// Needs Playwright:  npx -p playwright node store/make-screenshots.cjs [es en ...] [iphone ipad android]
+// Needs Playwright:  npx -p playwright node store/make-screenshots.cjs [es en ...] [iphone ipad android] [1-la-cueva ...]
 const { chromium } = require('playwright');
 const { mkdirSync, readFileSync } = require('node:fs');
 const { createServer } = require('node:http');
@@ -35,8 +35,8 @@ async function shoot(browser, size) {
   await page.goto(`http://localhost:${server.address().port}/`);
   await page.waitForFunction(() => window.entreno?.home && document.getElementById('fade').classList.contains('off'), null, { timeout: 60000 });
   // The clock is moved by hand, so a slow computer gives the same picture.
-  await page.evaluate(() => { const g = window.entreno; g.still = true; let now = performance.now() + 100; self.steps = (n) => { for (let i = 0; i < n; i++) g.step(now += 50); }; });
-  for (const [name, scene] of Object.entries(SCENES)) {
+  await page.evaluate(() => { const g = window.entreno; g.still = true; self.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 10); let now = performance.now() + 100; self.steps = (n) => { for (let i = 0; i < n; i++) g.step(now += 50); }; });
+  for (const [name, scene] of Object.entries(SCENES).filter(([name]) => only(Object.keys(SCENES)).includes(name))) {
     const onMap = ['1-la-cueva', '5-map'].includes(name);
     await page.evaluate(() => document.getElementById('panel').close());
     if (onMap) {
@@ -50,8 +50,10 @@ async function shoot(browser, size) {
       await page.evaluate(() => document.getElementById('panel').close());
       await page.evaluate((l) => window.entreno.setLang(l), lang);
       if (!onMap) { await page.evaluate(`(${scene})(window.entreno)`); await page.waitForTimeout(300); }
-      // The portraits are drawn a few at a time and need the clock running.
-      if (name === '2-character') { await page.evaluate(() => { window.entreno.still = false; }); await page.waitForFunction(() => [...document.querySelectorAll('#look canvas')].every((c) => c.getContext('2d').getImageData(c.width / 2, c.height / 2, 1, 1).data[3])); await page.evaluate(() => { window.entreno.still = true; }); }
+      if (name === '2-character') {
+        await page.waitForFunction(() => [...document.querySelectorAll('#look canvas')].every((c) => c.getContext('2d').getImageData(c.width / 2, c.height / 2, 1, 1).data[3]), null, { timeout: 60000, polling: 200 });
+        await page.evaluate(() => document.querySelectorAll('#look-form .gallery')[2].scrollIntoView());
+      }
       await page.evaluate(() => { self.steps(1); document.activeElement?.blur(); });
       await page.waitForTimeout(150);
       await page.screenshot({ path: join(dir, `${name}.jpg`), type: 'jpeg', quality: 88, timeout: 60000 });
