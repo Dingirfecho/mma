@@ -32,7 +32,7 @@ El sitio y la página de privacidad tienen que abrir antes de enviar a revisión
   - Guns or Other Weapons: **Infrequent**. Hay accesorios de práctica: bokken, bo y nunchaku.
   - Horror/Fear Themes: **None**. Los seres del folklore son amables.
   - User-Generated Content, Messaging and Chat, Social Media, Advertising, Unrestricted Web Access: **no**. Los enlaces abren el navegador.
-- **Comerciante en la UE (DSA):** **sí** para esta app, decidido por Federico el 24 de diciembre de 2026. Las tiendas muestran su dirección, teléfono y mail en la UE. En 108 Pujas la respuesta es no: revisar que no cambie.
+- **Comerciante en la UE (DSA):** **no**, decidido por Federico el 24 de diciembre de 2026. Igual que en 108 Pujas.
 - **Notas para la revisión:**
 
 > Dónde Entreno is a guide to more than 1,000 martial arts gyms in Buenos Aires, Argentina, shown as an isometric 3D map that the user walks through with their own character. There is no account, no purchase and no data collection. The map and the gym list work offline.
