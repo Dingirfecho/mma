@@ -2,7 +2,7 @@
 export const $ = (id) => document.getElementById(id);
 export const store = {
   get(k) { try { return localStorage.getItem(`entreno.${k}`); } catch { return null; } },
-  set(k, v) { try { localStorage.setItem(`entreno.${k}`, v); } catch { /* private mode */ } },
+  set(k, v) { try { localStorage.setItem(`entreno.${k}`, v); self.NATIVE?.keep(); } catch { /* private mode */ } },
 };
 export const el = (tag, text, cls) => { const e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; return e; };
 export const button = (text, go, cls) => { const b = el('button', text, cls); b.type = 'button'; b.onclick = go; return b; };

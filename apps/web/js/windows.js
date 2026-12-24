@@ -126,7 +126,8 @@ export function showGym(game, g) {
   if (g.t) acts.append(outside(`tel:${g.t.replace(/[^\d+]/g, '')}`, phone(g.t)));
   if (g.fb) acts.append(outside(g.fb, 'Facebook'));
   marks.append(mark(u.like, () => game.liked.has(g.id), () => game.like(g)), mark(u.trained, () => game.trained.has(g.id), () => game.train(g, !game.trained.has(g.id))));
-  if (!hosted) { const copy = button(t.copy, async () => { try { await navigator.clipboard.writeText(game.link(g)); copy.textContent = t.copied; } catch { prompt(t.copy, game.link(g)); } }, 'act'); marks.append(copy); }
+  if (self.NATIVE) marks.append(button(u.share, () => self.NATIVE.share(g.n, game.link(g)), 'act'));
+  else if (!hosted) { const copy = button(t.copy, async () => { try { await navigator.clipboard.writeText(game.link(g)); copy.textContent = t.copied; } catch { prompt(t.copy, game.link(g)); } }, 'act'); marks.append(copy); }
   g.s.forEach((k, i) => { if (i) src.append(', '); src.append(outside(game.sources[k], new URL(game.sources[k]).hostname.replace('www.', ''), '')); });
   text.append(el('p', `${g.a}, ${place(g)}${game.me ? ` · ${far(g.away)}` : ''}`, 'big'), el('p', discs(g)), el('p', t[`v${g.v}long`], g.v ? 'note' : 'note weak'), acts, marks);
   box.append(face(g.casa ? GUIDE : trainer(g)), text);
@@ -180,4 +181,4 @@ export function showLanguages(game) {
   for (const l of LANGS) { const li = el('li'), b = button(l.label, async () => { await game.setLang(l.code); panel.close(); }); b.lang = l.code; if (l.code === t.code) b.setAttribute('aria-current', 'true'); li.append(b); ul.append(li); }
   show(t.language, ul);
 }
-function showAbout() { show(t.about, el('p', t.aboutText), el('p', t.aboutCity), el('p', t.aboutMap), el('p', t.ui.musicNote)); }
+function showAbout() { show(t.about, el('p', t.aboutText), el('p', t.aboutCity), el('p', t.aboutMap), el('p', t.ui.musicNote), el('p', t.ui.privacy), outside(`https://${DOMAIN}/store/privacy.html#${t.code}`, t.ui.policy)); }

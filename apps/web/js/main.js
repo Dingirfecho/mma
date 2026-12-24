@@ -9,6 +9,7 @@ import { load, pickLanguage, t } from './i18n.js';
 import { cleanLook, showCreator } from './creator.js';
 import { GUIDE, WHATSAPP } from './guide.js';
 import { apart, locate, setOrigin } from './near.js';
+import { DOMAIN } from './config.js';
 import { portrait } from './studio.js';
 import { dressFor, trainer } from './trainers.js';
 import * as audio from './audio.js';
@@ -223,7 +224,7 @@ game.train = (g, on) => { game.trained[on ? 'add' : 'delete'](g.id); store.set('
 game.setKept = (liked, trained) => { game.liked = new Set(liked); game.trained = new Set(trained); store.set('liked', JSON.stringify(liked)); store.set('trained', JSON.stringify(trained)); };
 /** The whole map, or as much of it as holds what was chosen. */
 game.overview = () => { closeSpot(); setLevel(0); };
-game.link = (g) => `${location.origin}${location.pathname}#${g.id}`;
+game.link = (g) => (self.NATIVE ? `https://${DOMAIN}/#${g.id}` : `${location.origin}${location.pathname}#${g.id}`);
 game.write = () => write();
 /** Puts new clothes on the walker. */
 game.dress = (look) => { game.look = cleanLook(look); store.set('look', JSON.stringify(game.look)); if (!hero.mesh) return; drop(hero.mesh); hero.mesh = stand(game.look, true); scene.add(hero.mesh); };
@@ -251,6 +252,8 @@ function face(p) {
   if (best) state.turn = now + best[1];
 }
 function closeSpot() { if (state.spot) { state.spot = null; showSpot(); } }
+/** Android's back button: closes what is open. False when there is nothing left to close. */
+self.goBack = () => { if ($('panel').open) { $('panel').close(); return true; } if (state.spot) { closeSpot(); return true; } return false; };
 const nameOf = (p) => (p.kind === 'gym' ? p.n : p.kind === 'guide' ? t.guide.title : t.sights[p.id][0]);
 function showSpot() {
   const p = state.spot, u = t.ui, foot = $('i-foot'), pic = $('i-face');

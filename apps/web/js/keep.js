@@ -10,6 +10,7 @@ import { DOMAIN, NAME } from './config.js';
 export const hosted = !!self.claude?.use;
 const bridge = hosted ? Promise.resolve(self.claude.use('downloads')).catch(() => null) : null;
 export async function saveFile(filename, data) {
+  if (self.NATIVE) { await self.NATIVE.save(filename, data); return; }
   const downloads = await bridge;
   if (downloads) { await downloads.save({ filename, data }); return; }
   if (hosted) throw new Error('no downloads here');

@@ -20,7 +20,7 @@ Después, abrir `http://localhost:8000/apps/web/`.
 - Empieza en la puerta de La Cueva, donde recibe Fede.
 - Tiene un creador de personajes con ropa de artes marciales y razas de fantasía y del folklore japonés, coreano y chino.
 - La guía busca por nombre, barrio, calle, zona o disciplina.
-- "Cerca mío" ordena por distancia en línea recta. La ubicación no sale del navegador.
+- "Cerca mío" ordena por distancia en línea recta. La ubicación no sale del dispositivo.
 - Guarda favoritos y lugares donde ya se entrenó. Se exportan como imagen o como copia para otro equipo.
 - La música es original y se sintetiza en el navegador.
 - Cada lugar tiene su enlace para compartir (`#la-cueva`) y dice de dónde salió el dato.
@@ -35,6 +35,10 @@ Después, abrir `http://localhost:8000/apps/web/`.
 | Sin confirmar | Viene de Overture Maps, casi siempre de una página pública de Facebook |
 
 La disciplina de los lugares sin confirmar se dedujo del nombre o del rubro. Cuando no se pudo, la ficha pide preguntar.
+
+## Apps de iPhone y Android
+
+Son la misma web, empaquetada con Capacitor (`apps/app`, `apps/ios`, `apps/android`). Cómo publicarlas: `PUBLICAR.md`. Qué responder en cada formulario: `store/FICHAS.md`. Las capturas y los íconos se rehacen con `store/make-screenshots.cjs` y `apps/app/make-assets.cjs`.
 
 ## Cambiar los datos
 

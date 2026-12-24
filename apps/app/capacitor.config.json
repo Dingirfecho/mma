@@ -1,0 +1,11 @@
+{
+  "appId": "fit.artesmarciales.dondeentreno",
+  "appName": "Dónde Entreno",
+  "webDir": "www",
+  "ios": { "path": "../ios", "contentInset": "never", "backgroundColor": "#7d1424" },
+  "android": { "path": "../android", "backgroundColor": "#7d1424" },
+  "plugins": {
+    "SplashScreen": { "launchShowDuration": 800, "backgroundColor": "#7d1424", "showSpinner": false },
+    "SystemBars": { "style": "DARK", "insetsHandling": "native", "initialViewportFitValueHint": "cover" }
+  }
+}
