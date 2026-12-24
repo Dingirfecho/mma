@@ -1,0 +1,31 @@
+# Carga textos, categoría, capturas, precio, países y el último build en App Store Connect. No envía nada a revisión.
+name: Cargar ficha de Apple
+
+on:
+  workflow_dispatch:
+    inputs:
+      capturas:
+        description: "Cargar también las capturas"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency: cargar-ficha-apple
+
+jobs:
+  ficha:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, package-manager-cache: false }
+      - run: node store/cargar-ficha-apple.mjs
+        env:
+          P8: ${{ secrets.APPLE_APP_STORE }}
+          KEY_ID: ${{ secrets.APPLE_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APPLE_ISSUER_ID }}
+          SOLO_TEXTOS: ${{ inputs.capturas == false && '1' || '' }}
+          APP_ID: fit.artesmarciales.dondeentreno
