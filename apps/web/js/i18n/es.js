@@ -1,0 +1,15 @@
+export default {
+  lead: 'MMA, jiu jitsu, boxeo y artes marciales en CABA y Gran Buenos Aires.',
+  language: 'Idioma', search: 'Nombre, barrio o calle', allZones: 'Todas las zonas', near: 'Cerca mío', all: 'Todas',
+  disc: { mma: 'MMA', bjj: 'Jiu jitsu', box: 'Boxeo', kick: 'Kick boxing', muay: 'Muay thai', tkd: 'Taekwondo', kar: 'Karate', jud: 'Judo', kf: 'Kung fu', aik: 'Aikido', cap: 'Capoeira', def: 'Defensa personal', tai: 'Tai chi', otra: 'Otras' },
+  ask: 'Preguntá qué disciplinas dan',
+  count: (n) => (n === 1 ? '1 lugar' : `${n} lugares`), sure: 'Solo cotejados', none: 'No hay otros lugares con esos filtros. Probá con otra zona o disciplina.', more: 'Ver más',
+  map: 'Mapa', list: 'Lista', mapLabel: 'Mapa de gimnasios. Flechas para moverlo, más y menos para acercar.', zoomIn: 'Acercar', zoomOut: 'Alejar',
+  v2: 'Cotejado', v1: 'En una guía', v0: 'Sin confirmar',
+  v2long: 'Dato cotejado con la web del lugar o con dos fuentes.', v1long: 'Figura en una guía de gimnasios. Confirmá antes de ir.', v0long: 'Viene de un mapa abierto y nadie lo confirmó. Escribiles antes de ir.',
+  go: 'Cómo llegar', onMap: 'Ver en el mapa', site: 'Sitio web', copy: 'Copiar enlace', copied: 'Enlace copiado', sources: 'Fuentes', km: (k) => `a ${k} km`,
+  today: 'Hoy en La Cueva', noToday: 'Hoy no hay clases', week: 'Semana completa', hideWeek: 'Ocultar semana', classNames: { Funcional: 'Funcional', Stretching: 'Stretching', 'Team La Cueva': 'Team La Cueva', 'Meditación Budista': 'Meditación Budista', 'Taekwondo 4 a 7': 'Taekwondo, 4 a 7 años', 'Taekwondo +8': 'Taekwondo, desde 8 años' },
+  schedNote: 'Horarios de lacuevadojo.ninja, diciembre de 2026.',
+  locating: 'Buscando tu ubicación…', locFail: 'No pudimos leer tu ubicación. Revisá el permiso del navegador o elegí una zona.', locOk: 'Ordenado por distancia en línea recta. Tu ubicación no sale de este dispositivo.', loadFail: 'No se pudo cargar la guía. Revisá la conexión y recargá la página.',
+  about: 'De dónde salen los datos', aboutText: 'La lista se armó en diciembre de 2026. Los lugares cotejados se revisaron contra sus webs y guías de gimnasios. El resto viene de Overture Maps, sobre todo de páginas públicas de Facebook, y puede haber mudado, cerrado o cambiado de disciplina.', aboutMap: 'Plano y lugares: Overture Maps, con calles de © OpenStreetMap contributors (ODbL).',
+};

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Dónde Entreno</title>
+<meta name="claude:search" content="Guía de gimnasios de MMA, jiu jitsu, boxeo y artes marciales de CABA y Gran Buenos Aires. Se busca por disciplina, barrio o partido, en una lista y un mapa propio. Se ve en azul, blanco y rojo de ring, en seis idiomas.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Guía de gimnasios de MMA, jiu jitsu, boxeo y artes marciales de CABA y Gran Buenos Aires.">
+<meta property="og:title" content="Dónde Entreno">
+<meta property="og:description" content="MMA, jiu jitsu, boxeo y artes marciales en CABA y Gran Buenos Aires.">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1 id="name">Dónde Entreno</h1>
+    <select id="lang" aria-label="Idioma"></select>
+  </div>
+  <p id="lead">MMA, jiu jitsu, boxeo y artes marciales en CABA y Gran Buenos Aires.</p>
+  <div class="find">
+    <input id="q" type="search" autocomplete="off" enterkeyhint="search">
+    <select id="zone"></select>
+    <button id="near" type="button"></button>
+  </div>
+  <div id="chips" class="chips" role="group"></div>
+</header>
+<div class="ropes" aria-hidden="true"><i></i><i></i><i></i></div>
+<main>
+  <section id="list">
+    <div class="bar"><p id="count" role="status"></p><label><input id="sure" type="checkbox"><span></span></label></div>
+    <p id="msg" role="status" hidden></p>
+    <ol id="cards"></ol>
+    <button id="more" type="button" hidden></button>
+    <footer id="foot"></footer>
+  </section>
+  <section id="mapbox">
+    <canvas id="map" tabindex="0"></canvas>
+    <div class="zoom"><button id="zin" type="button">+</button><button id="zout" type="button">−</button></div>
+    <p class="key"><span class="k2"></span><span class="k1"></span></p>
+    <button id="pick" type="button" hidden></button>
+  </section>
+</main>
+<button id="view" type="button"></button>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

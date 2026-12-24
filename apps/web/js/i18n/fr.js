@@ -1,0 +1,15 @@
+export default {
+  lead: 'MMA, jiu-jitsu, boxe et arts martiaux à Buenos Aires et dans le Grand Buenos Aires.',
+  language: 'Langue', search: 'Nom, quartier ou rue', allZones: 'Toutes les zones', near: 'Près de moi', all: 'Toutes',
+  disc: { mma: 'MMA', bjj: 'Jiu-jitsu', box: 'Boxe', kick: 'Kick-boxing', muay: 'Muay-thaï', tkd: 'Taekwondo', kar: 'Karaté', jud: 'Judo', kf: 'Kung-fu', aik: 'Aïkido', cap: 'Capoeira', def: 'Self-défense', tai: 'Tai-chi', otra: 'Autres' },
+  ask: 'Demandez quelles disciplines ils enseignent',
+  count: (n) => (n === 1 ? '1 lieu' : `${n} lieux`), sure: 'Vérifiés seulement', none: 'Aucun autre lieu avec ces filtres. Essayez une autre zone ou discipline.', more: 'Voir plus',
+  map: 'Carte', list: 'Liste', mapLabel: 'Carte des salles. Flèches pour la déplacer, plus et moins pour zoomer.', zoomIn: 'Zoomer', zoomOut: 'Dézoomer',
+  v2: 'Vérifié', v1: 'Dans un annuaire', v0: 'Non confirmé',
+  v2long: 'Vérifié sur le site de la salle ou dans deux sources.', v1long: 'Figure dans un annuaire de salles. Confirmez avant d’y aller.', v0long: 'Vient d’une carte ouverte et personne ne l’a confirmé. Écrivez-leur avant d’y aller.',
+  go: 'Itinéraire', onMap: 'Voir sur la carte', site: 'Site web', copy: 'Copier le lien', copied: 'Lien copié', sources: 'Sources', km: (k) => `à ${k} km`,
+  today: 'Aujourd’hui à La Cueva', noToday: 'Pas de cours aujourd’hui', week: 'Semaine complète', hideWeek: 'Masquer la semaine', classNames: { Funcional: 'Entraînement fonctionnel', Stretching: 'Étirements', 'Team La Cueva': 'Team La Cueva', 'Meditación Budista': 'Méditation bouddhiste', 'Taekwondo 4 a 7': 'Taekwondo, 4 à 7 ans', 'Taekwondo +8': 'Taekwondo, dès 8 ans' },
+  schedNote: 'Horaires de lacuevadojo.ninja, décembre 2026.',
+  locating: 'Recherche de votre position…', locFail: 'Impossible de lire votre position. Vérifiez l’autorisation du navigateur ou choisissez une zone.', locOk: 'Trié par distance à vol d’oiseau. Votre position ne quitte pas cet appareil.', loadFail: 'Le guide n’a pas pu se charger. Vérifiez la connexion et rechargez la page.',
+  about: 'D’où viennent les données', aboutText: 'La liste a été établie en décembre 2026. Les lieux vérifiés ont été comparés à leurs sites et à des annuaires de salles. Le reste vient d’Overture Maps, surtout de pages Facebook publiques, et peut avoir déménagé, fermé ou changé de discipline.', aboutMap: 'Plan et lieux : Overture Maps, avec les rues de © OpenStreetMap contributors (ODbL).',
+};

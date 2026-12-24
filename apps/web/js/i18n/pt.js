@@ -1,0 +1,15 @@
+export default {
+  lead: 'MMA, jiu-jítsu, boxe e artes marciais em Buenos Aires e na Grande Buenos Aires.',
+  language: 'Idioma', search: 'Nome, bairro ou rua', allZones: 'Todas as regiões', near: 'Perto de mim', all: 'Todas',
+  disc: { mma: 'MMA', bjj: 'Jiu-jítsu', box: 'Boxe', kick: 'Kickboxing', muay: 'Muay thai', tkd: 'Taekwondo', kar: 'Caratê', jud: 'Judô', kf: 'Kung fu', aik: 'Aikidô', cap: 'Capoeira', def: 'Defesa pessoal', tai: 'Tai chi', otra: 'Outras' },
+  ask: 'Pergunte quais modalidades eles ensinam',
+  count: (n) => (n === 1 ? '1 lugar' : `${n} lugares`), sure: 'Só verificados', none: 'Não há outros lugares com esses filtros. Tente outra região ou modalidade.', more: 'Ver mais',
+  map: 'Mapa', list: 'Lista', mapLabel: 'Mapa de academias. Setas para mover, mais e menos para o zoom.', zoomIn: 'Aproximar', zoomOut: 'Afastar',
+  v2: 'Verificado', v1: 'Em um guia', v0: 'Não confirmado',
+  v2long: 'Dado verificado no site do lugar ou em duas fontes.', v1long: 'Aparece em um guia de academias. Confirme antes de ir.', v0long: 'Vem de um mapa aberto e ninguém confirmou. Escreva para eles antes de ir.',
+  go: 'Como chegar', onMap: 'Ver no mapa', site: 'Site', copy: 'Copiar link', copied: 'Link copiado', sources: 'Fontes', km: (k) => `a ${k} km`,
+  today: 'Hoje na La Cueva', noToday: 'Hoje não há aulas', week: 'Semana completa', hideWeek: 'Ocultar semana', classNames: { Funcional: 'Funcional', Stretching: 'Alongamento', 'Team La Cueva': 'Team La Cueva', 'Meditación Budista': 'Meditação budista', 'Taekwondo 4 a 7': 'Taekwondo, 4 a 7 anos', 'Taekwondo +8': 'Taekwondo, a partir de 8 anos' },
+  schedNote: 'Horários de lacuevadojo.ninja, dezembro de 2026.',
+  locating: 'Buscando sua localização…', locFail: 'Não foi possível ler sua localização. Verifique a permissão do navegador ou escolha uma região.', locOk: 'Ordenado por distância em linha reta. Sua localização não sai deste aparelho.', loadFail: 'Não foi possível carregar o guia. Verifique a conexão e recarregue a página.',
+  about: 'De onde vêm os dados', aboutText: 'A lista foi montada em dezembro de 2026. Os lugares verificados foram comparados com seus sites e com guias de academias. O resto vem do Overture Maps, sobretudo de páginas públicas do Facebook, e pode ter mudado de endereço, fechado ou trocado de modalidade.', aboutMap: 'Mapa e lugares: Overture Maps, com ruas de © OpenStreetMap contributors (ODbL).',
+};

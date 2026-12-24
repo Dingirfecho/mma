@@ -1,0 +1,15 @@
+export default {
+  lead: 'MMA, jiu jitsu, boxing and martial arts across Buenos Aires city and Greater Buenos Aires.',
+  language: 'Language', search: 'Name, neighborhood or street', allZones: 'All areas', near: 'Near me', all: 'All',
+  disc: { mma: 'MMA', bjj: 'Jiu jitsu', box: 'Boxing', kick: 'Kickboxing', muay: 'Muay Thai', tkd: 'Taekwondo', kar: 'Karate', jud: 'Judo', kf: 'Kung fu', aik: 'Aikido', cap: 'Capoeira', def: 'Self-defense', tai: 'Tai chi', otra: 'Others' },
+  ask: 'Ask which disciplines they teach',
+  count: (n) => (n === 1 ? '1 place' : `${n} places`), sure: 'Checked only', none: 'No other places match these filters. Try another area or discipline.', more: 'Show more',
+  map: 'Map', list: 'List', mapLabel: 'Map of gyms. Arrow keys move it, plus and minus zoom.', zoomIn: 'Zoom in', zoomOut: 'Zoom out',
+  v2: 'Checked', v1: 'In one directory', v0: 'Unconfirmed',
+  v2long: 'Checked against the gym’s own website or two sources.', v1long: 'Listed in one gym directory. Confirm before you go.', v0long: 'Comes from an open map and nobody has confirmed it. Write to them before you go.',
+  go: 'Directions', onMap: 'Show on map', site: 'Website', copy: 'Copy link', copied: 'Link copied', sources: 'Sources', km: (k) => `${k} km away`,
+  today: 'Today at La Cueva', noToday: 'No classes today', week: 'Full week', hideWeek: 'Hide week', classNames: { Funcional: 'Functional training', Stretching: 'Stretching', 'Team La Cueva': 'Team La Cueva', 'Meditación Budista': 'Buddhist meditation', 'Taekwondo 4 a 7': 'Taekwondo, ages 4 to 7', 'Taekwondo +8': 'Taekwondo, ages 8 and up' },
+  schedNote: 'Schedule from lacuevadojo.ninja, December 2026.',
+  locating: 'Finding your location…', locFail: 'We couldn’t read your location. Check the browser permission or pick an area.', locOk: 'Sorted by straight-line distance. Your location never leaves this device.', loadFail: 'The guide could not load. Check your connection and reload the page.',
+  about: 'Where the data comes from', aboutText: 'The list was put together in December 2026. Checked places were compared with their websites and gym directories. The rest comes from Overture Maps, mostly public Facebook pages, and may have moved, closed or changed disciplines.', aboutMap: 'Map and places: Overture Maps, with streets from © OpenStreetMap contributors (ODbL).',
+};
