@@ -66,8 +66,8 @@ export default {
   preview: 'Isto não funciona na prévia. Use em {a}.',
   about: 'De onde vêm os dados',
   aboutText: 'A lista foi montada em dezembro de 2026. Os lugares verificados foram comparados com seus sites e com guias de academias. O resto vem do Overture Maps, sobretudo de páginas públicas do Facebook, e pode ter mudado de endereço, fechado ou trocado de modalidade.',
-  aboutCity: 'As avenidas, o rio, os parques e os bairros vêm do mapa real. As casas, as fachadas das academias e as pessoas nas portas são ilustrativas. Alguns lugares foram deslocados até três quadras para caber no mapa: vale o endereço escrito.',
-  aboutMap: 'Mapa e lugares: Overture Maps, com ruas de © OpenStreetMap contributors (ODbL).',
+  aboutCity: 'As ruas e seus nomes, o rio e os parques vêm do mapa real. A forma e a altura dos prédios foram medidas em fotos de satélite de 2023, com erro de alguns metros, e as árvores também vêm de fotos de satélite. As cores, as fachadas de casas e academias, os carros e as pessoas são ilustrativos. Cada academia está na sua rua: vale o endereço escrito.',
+  aboutMap: 'Mapa e lugares: Overture Maps, com ruas de © OpenStreetMap contributors (ODbL). Prédios: Open Buildings 2.5D Temporal, do Google (CC BY 4.0). Árvores: mapa de altura de copas da Meta e do WRI (CC BY 4.0). Os dados foram adaptados.',
   tunes: { dojo: 'O dojo', bag: 'O saco de pancadas', roda: 'A roda', ring: 'O ringue', temple: 'O templo' },
   guide: {
     title: 'Fede da La Cueva',

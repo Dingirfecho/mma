@@ -1,12 +1,15 @@
-// Buenos Aires and its surroundings as a scale model: real avenues, rivers and parks, a dojo for every
-// place of the guide, and houses that fill the blocks. It is built in pieces around the walker.
+// Buenos Aires and its surroundings as a scale model. From afar, the avenues, the rivers and the parks; from
+// close by, the real city: its streets, its blocks and its buildings with the height measured from satellite
+// photos, and a dojo for every place of the guide. What is close is built in pieces around the walker.
 import {
   BufferGeometry, Color, DoubleSide, Float32BufferAttribute, Group, OctahedronGeometry, Mesh, MeshDepthMaterial, MeshLambertMaterial, RGBADepthPacking, ShapeUtils, Vector2,
 } from '../vendor/three.min.js';
 import { canvas, rng, texture, toTexture } from './textures.js';
 import { Clay } from './clay.js';
+import { CHUNK, floorsAt } from './city.js';
+import { stretch } from './names.js';
 
-const CELL = 40, TILE = 160, DEEP = 14, SHOP = 0.8;
+const TILE = 160, DEEP = 14, SHOP = 0.8, FAR_HALF = [0.62, 0.56, 0.5, 0.38];
 export const LOT = 0.1; // height of the plots over the street
 const C = (h) => new Color(h), WHITE = C('#ffffff');
 const AIRY = ['french', 'french2', 'modern', 'modern2', 'balcony', 'balcony2', 'brick'];
@@ -33,12 +36,10 @@ const cutting = (shader) => {
   Object.assign(shader.uniforms, view);
   shader.vertexShader = `attribute vec4 aSelf;\nuniform vec2 uCam, uHero;\nuniform float uCut;\n${shader.vertexShader}`.replace('#include <begin_vertex>', `#include <begin_vertex>
     if (aSelf.x < 9000.0) {
-      float ahead = dot(aSelf.zw, uCam);
-      float k = smoothstep(0.7, 1.9, ahead) * (1.0 - smoothstep(3.5, 5.0, ahead));
       vec2 away = aSelf.xy - uHero;
-      float a = dot(away, uCam), b = abs(away.x * uCam.y - away.y * uCam.x);
-      k = max(k, smoothstep(0.2, 1.4, a) * (1.0 - smoothstep(8.0, 11.0, a)) * (1.0 - smoothstep(3.0, 6.0, b)));
-      transformed.y = min(transformed.y, mix(30.0, ${(SHOP + LOT).toFixed(2)}, pow(k * uCut, 0.35)));
+      float a = dot(away, uCam), b = abs(away.x * uCam.y - away.y * uCam.x) - aSelf.z;
+      float k = smoothstep(-0.4, 0.8, a + aSelf.z * 0.5) * (1.0 - smoothstep(2.5, 5.5, b)) * uCut;
+      transformed.y = min(transformed.y, mix(80.0, ${(SHOP + LOT).toFixed(2)} + max(0.0, a - aSelf.z - 1.5) * 0.8, k));
     }`);
 };
 const mats = {}, signs = new Set();
@@ -143,134 +144,193 @@ const RING = ['mma', 'box', 'kick', 'muay'];
 export const kindOf = (g) => (g.d?.some((d) => RING.includes(d)) ? (g.d.includes('mma') ? 'cage' : 'ring') : g.d?.length ? 'dojo' : 'plain');
 const ROOFTONES = ['#33508a', '#a8362f', '#2f7a5c', '#4a3f6e', '#8a5a2c', '#2c5f78'].map(C);
 
+/** Twice the area; negative when the corners go as the walls ask (see Batch.wall). */
+const size = (P) => P.reduce((a, p, i) => { const q = P[(i + 1) % P.length]; return a + p[0] * q[1] - q[0] * p[1]; }, 0);
+/** What is left of a ring inside four corners. */
+function clip(ring, P) {
+  const mx = (P[0][0] + P[2][0]) / 2, mz = (P[0][1] + P[2][1]) / 2; let out = ring;
+  for (let i = 0; i < 4 && out.length; i++) {
+    const a = P[i], b = P[(i + 1) % 4], side = (p) => (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]), in_ = Math.sign(side([mx, mz])), got = [];
+    out.forEach((p, k) => { const q = out[(k + 1) % out.length], u = side(p) * in_, v = side(q) * in_; if (u >= 0) got.push(p); if ((u > 0 && v < 0) || (u < 0 && v > 0)) { const t = u / (u - v); got.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); } });
+    out = got;
+  }
+  return out.filter((p, i) => { const q = out[(i + 1) % out.length]; return Math.hypot(p[0] - q[0], p[1] - q[1]) > 0.02; });
+}
+
 export class World {
-  constructor(map, streets, gyms) {
-    Object.assign(this, { map, streets, gyms, group: new Group(), near: new Group(), cells: new Map(), taken: new Map(), byCell: new Map() });
+  /** map is the whole seen from afar, in units of map.unit metres; everything else is in the units of the city. */
+  constructor(map, city, gyms) {
+    Object.assign(this, { map, city, streets: city.streets, gyms, k: map.unit / city.unit, group: new Group(), far: new Group(), near: new Group(), cells: new Map(), byCell: new Map() });
     this.region = map.region.map((r) => new Area(r));
     this.zones = map.zones.flatMap((z, i) => z.r.map((r) => new Area(r, { name: z.n, caba: !!z.caba, i })));
     this.lakes = map.lakes.map((r) => new Area(r)); this.parks = map.parks.map((r) => new Area(r));
-    for (const [list, what] of [[this.lakes, 'lakes'], [this.parks, 'parks']]) for (const a of list) for (let x = Math.floor(a.x0 / CELL); x <= Math.floor(a.x1 / CELL); x++) for (let z = Math.floor(a.z0 / CELL); z <= Math.floor(a.z1 / CELL); z++) this.at(x, z)[what].push(a);
-    for (const g of gyms) this.at(Math.floor(g.x / CELL), Math.floor(g.z / CELL)).gyms.push(g);
-    this.obelisk = map.obelisco.map((v) => v / 10);
-    this.group.add(this.near);
+    for (const g of gyms) { const k = `${Math.floor(g.x / CHUNK)},${Math.floor(g.z / CHUNK)}`; if (!this.byCell.has(k)) this.byCell.set(k, []); this.byCell.get(k).push(g); }
+    this.obelisk = map.obelisco.map((v) => (v / 10) * this.k);
+    this.far.scale.setScalar(this.k);
+    this.group.add(this.far, this.near);
     this.base();
   }
-  at(i, j) { const k = `${i},${j}`; if (!this.byCell.has(k)) this.byCell.set(k, { lakes: [], parks: [], gyms: [] }); return this.byCell.get(k); }
-  zoneAt(x, z) { return this.zones.find((a) => a.has(x, z)) || null; }
-  onLand(x, z) { return this.region.some((a) => a.has(x, z)); }
-  /** 0 is open country and 40 the centre of the city, from how many shops and places there are. */
-  dense(x, z) {
-    const d = this.map.dens, u = (x - d.x / 10) / d.c - 0.5, v = (z - d.z / 10) / d.c - 0.5, i = Math.floor(u), j = Math.floor(v), at = (a, b) => (a < 0 || b < 0 || a >= d.w || b >= d.h ? 0 : d.d.charCodeAt(b * d.w + a) - 48);
-    return (at(i, j) * (1 - u + i) + at(i + 1, j) * (u - i)) * (1 - v + j) + (at(i, j + 1) * (1 - u + i) + at(i + 1, j + 1) * (u - i)) * (v - j);
-  }
+  zoneAt(x, z) { return this.zones.find((a) => a.has(x / this.k, z / this.k)) || null; }
+  onLand(x, z) { return this.region.some((a) => a.has(x / this.k, z / this.k)); }
 
-  /** What is always there: the land, the water, the parks and the avenues. */
+  /** What is seen from afar: the land, the water, the parks and the avenues. */
   base() {
     const b = new Batch();
     for (const a of this.region) { b.flat('ground', a.rings, -0.03, LANDS[0]); a.rings.forEach((r, i) => b.skirt('earth', r, -DEEP, -0.03, WHITE, i > 0, 0.45)); }
     for (const r of this.map.river) { const rings = r.map(pairs); b.flat('water', rings, -1.2); rings.forEach((q, i) => b.skirt('deep', q, -DEEP, -1.2, WHITE, i > 0, 0.4)); }
     for (const a of this.zones) b.flat('ground', a.rings, 0, a.caba ? [C('#cbbd98'), C('#c1b796'), C('#d2c4a0'), C('#c8b48e')][a.i % 4] : LANDS[a.i % 8]);
-    for (const a of this.parks) b.flat('grass', a.rings, 0.012);
-    for (const a of this.lakes) b.flat('water', a.rings, 0.018);
-    for (const l of this.map.streams) b.strip('water', pairs(l).map((p) => [p.x, p.y]), 0.7, 0.018);
-    this.group.add(b.meshes(false));
+    for (const a of this.parks) b.flat('grass', a.rings, 0.03);
+    for (const a of this.lakes) b.flat('water', a.rings, 0.045);
+    for (const l of this.map.streams) b.strip('water', pairs(l).map((p) => [p.x, p.y]), 0.7, 0.045);
+    this.far.add(b.meshes(false));
     // The avenues go in large tiles, so that only the ones in sight are drawn.
-    const tiles = new Map(), tile = (x, z) => { const k = `${Math.floor(x / TILE)},${Math.floor(z / TILE)}`; if (!tiles.has(k)) tiles.set(k, new Batch()); return tiles.get(k); }, wide = new Batch();
-    for (const e of this.streets.edges) {
-      const m = e.line[e.line.length >> 1], t = tile(...m), spur = e.kind === 4, bright = e.kind < 2 ? C('#ffffff') : C('#d9d4dc');
-      t.strip('tiles', e.line, e.half, 0.02 + e.kind * 0.0005); t.strip('asphalt', e.line, e.half - (spur ? 0.16 : 0.3), 0.034 + (4 - e.kind) * 0.001, bright);
-      if (e.kind < 2) t.strip('plain', e.line, 0.03, 0.045, C('#f0cf45')); else if (e.kind === 2) t.strip('plain', e.line, 0.022, 0.045, C('#f4ead0'));
-      if (e.kind < 3) wide.strip('plain', e.line, e.kind < 2 ? 3.6 : 2.2, 0.3, C(e.kind < 2 ? '#fff3c4' : '#efe2c4'));
+    const tiles = new Map(), tile = (x, z) => { const k = `${Math.floor(x / TILE)},${Math.floor(z / TILE)}`; if (!tiles.has(k)) tiles.set(k, new Batch()); return tiles.get(k); }, wide = new Batch(), P = this.map.nodes;
+    this.avenues = [];
+    for (const [a, c, name, kind, mid] of this.map.edges) {
+      const line = [[P[a * 2] / 10, P[a * 2 + 1] / 10]]; for (let k = 0; k < mid.length; k += 2) line.push([mid[k] / 10, mid[k + 1] / 10]); line.push([P[c * 2] / 10, P[c * 2 + 1] / 10]);
+      const m = line[line.length >> 1], t = tile(...m), half = FAR_HALF[kind];
+      t.strip('plain', line, half + 0.13, 0.06 + (3 - kind) * 0.002, C('#7c6a63')); t.strip('plain', line, half, 0.08 + (3 - kind) * 0.004, C(['#f6c65a', '#f8d684', '#fff1cf', '#fffaf0'][kind]));
+      if (kind < 3) wide.strip('plain', line, kind < 2 ? 3.6 : 2.2, 0.3, C(kind < 2 ? '#fff3c4' : '#efe2c4'));
+      if (this.map.names[name]) { const w = stretch(line), k = this.k; this.avenues.push({ name: this.map.names[name], x: w.x * k, z: w.z * k, dx: w.dx, dz: w.dz, long: w.long * k * 1.25, rank: kind }); }
     }
-    for (const n of this.streets.nodes) { const big = n.out.reduce((a, [, e]) => (e.half > a.half ? e : a), { half: 0 }); if (!big.half || big.kind === 4) continue; const t = tile(n.x, n.z); t.disc('tiles', n.x, n.z, big.half, 0.0215); t.disc('asphalt', n.x, n.z, big.half - 0.3, 0.0375, C('#d9d4dc')); }
-    this.roads = new Group(); for (const t of tiles.values()) this.roads.add(t.meshes(false)); this.group.add(this.roads);
-    this.wide = wide.meshes(false); this.wide.traverse((o) => { o.receiveShadow = false; }); this.wide.visible = false; this.group.add(this.wide);
-    this.edges = new Batch(); // the borders of the zones, only for the far view
+    this.avenues.sort((a, c) => a.rank - c.rank || c.long - a.long);
+    this.roads = new Group(); for (const t of tiles.values()) this.roads.add(t.meshes(false)); this.far.add(this.roads);
+    this.wide = wide.meshes(false); this.wide.traverse((o) => { o.receiveShadow = false; }); this.wide.visible = false; this.far.add(this.wide);
+    this.edges = new Batch(); // the borders of the zones
     for (const a of this.zones) if (!a.caba) for (const r of a.rings) this.edges.strip('plain', [...r, r[0]].map((p) => [p.x, p.y]), 0.9, 0.2, C('#8a6a44'));
-    this.borders = this.edges.meshes(false); this.borders.visible = false; this.group.add(this.borders);
+    this.borders = this.edges.meshes(false); this.far.add(this.borders);
+  }
+  /** Either the whole from afar or the real streets. Under these, the land and the river stay as a background. */
+  show(near, whole) {
+    this.near.visible = near; this.roads.visible = !near; this.borders.visible = !near; this.wide.visible = whole;
+    this.far.position.y = near ? -0.9 : 0;
   }
 
   /** Builds the pieces near a point, a few at a time, and forgets the ones left behind. */
   build(x, z, reach, budget) {
-    const todo = [];
-    for (let i = Math.floor((x - reach) / CELL); i <= Math.floor((x + reach) / CELL); i++) for (let j = Math.floor((z - reach) / CELL); j <= Math.floor((z + reach) / CELL); j++) { const k = `${i},${j}`; if (!this.cells.has(k)) todo.push([Math.hypot((i + 0.5) * CELL - x, (j + 0.5) * CELL - z), i, j, k]); }
+    const todo = [], T = this.city.tile / CHUNK;
+    for (let i = Math.floor((x - reach) / CHUNK); i <= Math.floor((x + reach) / CHUNK); i++) for (let j = Math.floor((z - reach) / CHUNK); j <= Math.floor((z + reach) / CHUNK); j++) {
+      const k = `${i},${j}`; if (this.cells.has(k)) continue;
+      const file = `${Math.floor(i / T)}_${Math.floor(j / T)}`; if (this.city.all.has(file) && !this.city.got.get(file)?.done) continue;
+      todo.push([Math.hypot((i + 0.5) * CHUNK - x, (j + 0.5) * CHUNK - z), i, j, k]);
+    }
     todo.sort((a, b) => a[0] - b[0]);
     const now = todo.slice(0, budget);
-    for (const [, i, j, k] of now) { const g = this.piece(i, j); this.cells.set(k, { i, j, g }); this.near.add(g); }
-    if (this.cells.size > 70) for (const [k, c] of this.cells) if (Math.max(Math.abs((c.i + 0.5) * CELL - x), Math.abs((c.j + 0.5) * CELL - z)) > reach + CELL * 2.5) { this.near.remove(c.g); c.g.traverse((o) => { o.geometry?.dispose(); if (signs.delete(o.material)) { o.material.map.dispose(); o.material.dispose(); } }); this.cells.delete(k); this.taken.delete(k); }
+    for (const [, i, j, k] of now) { const g = this.piece(i, j, k); this.cells.set(k, { i, j, g }); this.near.add(g); }
+    if (this.cells.size > 90) for (const [k, c] of this.cells) if (Math.max(Math.abs((c.i + 0.5) * CHUNK - x), Math.abs((c.j + 0.5) * CHUNK - z)) > reach + CHUNK * 1.5) { this.near.remove(c.g); c.g.traverse((o) => { o.geometry?.dispose(); if (signs.delete(o.material)) { o.material.map.dispose(); o.material.dispose(); } }); this.cells.delete(k); }
     return now.length;
   }
-  clear(x, z, r) {
-    for (const s of this.streets.cells.get(`${Math.floor(x / 10)},${Math.floor(z / 10)}`) || []) { const dx = s.q[0] - s.p[0], dz = s.q[1] - s.p[1], t = Math.max(0, Math.min(1, ((x - s.p[0]) * dx + (z - s.p[1]) * dz) / (dx * dx + dz * dz || 1))); if (Math.hypot(s.p[0] + dx * t - x, s.p[1] + dz * t - z) < s.e.half + r) return false; }
-    if (Math.hypot(x - this.obelisk[0], z - this.obelisk[1]) < 1.7 + r) return false;
-    return true;
-  }
-  piece(i, j) {
-    const b = new Batch(), rand = rng(i * 7919 + j * 104729 + 17), x0 = i * CELL, z0 = j * CELL, cx = x0 + CELL / 2, cz = z0 + CELL / 2, here = this.at(i, j), out = new Group(), mine = [];
-    this.taken.set(`${i},${j}`, mine);
-    const about = []; for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) about.push([this.byCell.get(`${i + a},${j + c}`)?.gyms || [], this.taken.get(`${i + a},${j + c}`) || []]);
-    const gyms = about.flatMap((q) => q[0]), others = about.flatMap((q) => (q[1] === mine ? [] : q[1]));
-    // The blocks follow the avenues around them.
-    let sx = 0, sz = 0;
-    for (let a = 0; a < 5; a++) for (let c = 0; c < 5; c++) for (const s of this.streets.cells.get(`${Math.floor((x0 + a * 10) / 10)},${Math.floor((z0 + c * 10) / 10)}`) || []) if (s.e.kind < 4) { const q = Math.atan2(s.q[0] - s.p[0], s.q[1] - s.p[1]) * 4, l = Math.hypot(s.q[0] - s.p[0], s.q[1] - s.p[1]); sx += Math.cos(q) * l; sz += Math.sin(q) * l; }
-    const turn = sx || sz ? Math.atan2(sz, sx) / 4 : 0.6, c = Math.cos(turn), s = Math.sin(turn), LOTW = 1.72, PITCH = LOTW * 2 + 0.95, n = Math.ceil((CELL * 0.71) / PITCH) + 1;
-    const lots = [];
-    for (let u = -n; u <= n; u++) for (let v = -n; v <= n; v++) for (const du of [0, 1]) for (const dv of [0, 1]) {
-      const p = u * PITCH + (du - 0.5) * LOTW, q = v * PITCH + (dv - 0.5) * LOTW, x = cx + p * c + q * s, z = cz - p * s + q * c;
-      if (x < x0 || x >= x0 + CELL || z < z0 || z >= z0 + CELL || !this.onLand(x, z)) continue;
-      lots.push([x, z, du, dv]);
+  piece(i, j, key) {
+    const b = new Batch(), out = new Group(), here = this.city.chunks.get(key), rand = rng(i * 7919 + j * 104729 + 17);
+    if (here) {
+      for (const e of here.edges) this.street(b, e);
+      for (const k of here.blocks) this.block(b, k);
+      for (const r of here.water) b.flat('water', r.map((q) => q.map((p) => new Vector2(...p))), 0.05);
+      for (const l of here.rails) { b.strip('plain', l, 0.62, 0.105, C('#8f8074')); for (const s of [-0.24, 0.24]) b.strip('plain', l.map((p, n) => { const q = l[n + 1] || p, o = l[n + 1] ? p : l[n - 1] || p, a = Math.hypot(q[0] - o[0], q[1] - o[1]) || 1; return [p[0] - ((q[1] - o[1]) / a) * s, p[1] + ((q[0] - o[0]) / a) * s]; }), 0.035, 0.12, C('#4a4650')); }
+      for (const [x, z, h] of here.trees) this.tree(b, x, z, Math.max(0.9, Math.min(3.4, h / 4.2)), ['leaf', 'leaf', 'leaf', 'tipa', 'jacaranda'][Math.floor(rand() * 5)], rand);
     }
-    for (const [x, z, du, dv] of lots) {
-      const d = this.dense(x, z), park = here.parks.some((a) => a.has(x, z)), wet = here.lakes.some((a) => a.has(x, z)), r = rand();
-      if (wet || !this.clear(x, z, park || d < 9 ? 0.6 : 0.88) || gyms.some((g) => Math.hypot(g.x - x, g.z - z) < g.r + (park ? 0.7 : 0.95)) || others.some((o) => Math.hypot(o[0] - x, o[1] - z) < 1.6)) continue;
-      if (park) { if (r < 0.34) this.tree(b, x + (rand() - 0.5), z + (rand() - 0.5), 0.9 + rand() * 0.7, ['leaf', 'leaf', 'tipa', 'jacaranda'][Math.floor(rand() * 4)], rand); continue; }
-      const built = Math.max(0, Math.min(0.97, (d - 5) / 17));
-      if (r > built) { if (rand() < 0.12 + d * 0.012) this.tree(b, x, z, 0.8 + rand() * 0.6, ['leaf', 'leaf', 'leaf', 'tipa'][Math.floor(rand() * 4)], rand); continue; }
-      mine.push([x, z]);
-      const P = corners(x, z, LOTW + 0.02, LOTW + 0.02, turn), pave = d > 20;
-      b.pad('asphalt', corners(x, z, LOTW + 0.96, LOTW + 0.96, turn), 0.008, C('#cfc9cf'));
-      P.forEach((p, k) => { const q = P[(k + 1) % 4]; b.wall('tiles', p, q, 0, LOT, facing(p, q), WHITE); }); b.pad(pave ? 'tiles' : 'grass', P, LOT);
-      this.home(b, x, z, turn, d, rand, du, dv);
-    }
-    for (const g of here.gyms) out.add(g.casa ? this.cave(b, g) : g.sight ? this.luna(b, g) : this.dojo(b, g));
-    if (Math.floor(this.obelisk[0] / CELL) === i && Math.floor(this.obelisk[1] / CELL) === j) this.needle(b);
+    for (const g of this.byCell.get(key) || []) out.add(g.casa ? this.cave(b, g) : g.sight ? this.luna(b, g) : this.dojo(b, g));
+    if (Math.floor(this.obelisk[0] / CHUNK) === i && Math.floor(this.obelisk[1] / CHUNK) === j) this.needle(b);
     out.add(b.meshes());
     return out;
   }
 
-  home(b, x, z, turn, d, rand, du, dv) {
-    const near = this.streets.nearest(x, z);
-    b.self = [x, z, near && near.e.kind < 4 ? x - near.x : -9, near && near.e.kind < 4 ? z - near.z : -9];
-    const tall = Math.max(0, d - 22) / 18, tower = rand() < tall * 0.8, h = tower ? 1.5 + rand() ** 1.6 * (1.2 + tall * 4.2) : 0.72 + (rand() < 0.35 ? 0.55 : 0) + rand() * 0.15, y = LOT, w = d > 24 ? 1.6 : 1.12 + rand() * 0.4, l = d > 24 ? 1.6 : 1.12 + rand() * 0.4;
-    const P = corners(x, z, w, l, turn), pick = (a) => a[Math.floor(rand() * a.length)], tint = pick(tower ? TINTS : HOUSES), ground = near && near.d < 3.4 && d > 18 ? 'shops' : 'doors', body = tower && h > 3.4 && rand() < 0.35 ? 'glass' : pick(AIRY), low = Math.min(SHOP, h);
-    P.forEach((p, k) => {
-      const q = P[(k + 1) % 4], N = facing(p, q), inner = d > 24 && ((k === 0 && !dv) || (k === 2 && dv) || (k === 1 && !du) || (k === 3 && du));
-      if (inner) { const shut = h < 1.7 || rand() < 0.25 ? h : 1.3; b.wall('party', p, q, y, y + shut, N, tint, 0, 0.7, 1); if (shut < h) b.wall(body, p, q, y + shut, y + h, N, tint, 0, 0.92, 1.05); return; }
-      b.wall(ground, p, q, y, y + low, N, ground === 'doors' ? tint : WHITE, Math.floor(rand() * 4) / 4, 0.86, 1);
-      if (h > low + 0.05) b.wall(body, p, q, y + low, y + h, N, tint, Math.floor(rand() * 2) / 2, 0.92, 1.05);
+  /** Roadway, pavements, lines and zebra crossings. */
+  street(b, e) {
+    if (!e.kind) { b.strip('plain', e.line, e.half, 0.12, C('#a7a2a6')); b.strip('asphalt', e.line, e.half - 0.3, 0.13); b.strip('plain', e.line, 0.08, 0.135, C('#f0cf45')); return; }
+    const L = e.line, walk = e.kind === 6, road = Math.max(0.9, e.half - (e.half > 3 ? 1.25 : 1.05)), nodes = this.streets.nodes;
+    b.strip('tiles', L, e.half, 0.02);
+    if (!walk) b.strip('asphalt', L, road, 0.034 + (6 - e.kind) * 0.0012, e.kind < 4 ? WHITE : C('#dcd7de'));
+    for (const v of [e.a, e.b]) { const n = nodes[v]; if (n.out[0][1] !== e) continue; b.disc('tiles', n.x, n.z, n.half * 1.45, 0.0185); const big = Math.max(...n.out.map(([, q]) => (q.kind === 6 ? 0 : q.half))); if (big) b.disc('asphalt', n.x, n.z, Math.max(0.9, big - (big > 3 ? 1.25 : 1.05)), 0.0335); }
+    if (walk) return;
+    let run = 0; const all = e.long / this.city.unit, skip = [e.a, e.b].map((v) => (nodes[v].out.length > 2 ? nodes[v].half + 0.9 : 0)), white = C('#f2ecdf');
+    for (let k = 1; k < L.length; k++) { // the middle line, and the crossings where another street meets it
+      const p = L[k - 1], q = L[k], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l < 0.01) continue;
+      const u = [(q[0] - p[0]) / l, (q[1] - p[1]) / l], bit = (f, t, s, w, y, col) => { const A = [p[0] + u[0] * f, p[1] + u[1] * f], B = [p[0] + u[0] * t, p[1] + u[1] * t], n = [-u[1], u[0]]; b.pad('plain', [[A[0] + n[0] * (s + w), A[1] + n[1] * (s + w)], [B[0] + n[0] * (s + w), B[1] + n[1] * (s + w)], [B[0] + n[0] * (s - w), B[1] + n[1] * (s - w)], [A[0] + n[0] * (s - w), A[1] + n[1] * (s - w)]], y, col); };
+      if (e.kind < 5 && road > 1.3) for (let f = Math.max(0, skip[0] - run + 1.4); f < Math.min(l, all - skip[1] - run - 1.4); f += 2.4) for (const s of road > 2.2 ? [-road / 3, road / 3] : [0]) bit(f, Math.min(l, f + 1.2), s, 0.035, 0.0455, white);
+      if (all > 12) for (const at of [skip[0] && skip[0], skip[1] && all - skip[1]]) if (at && at >= run && at < run + l) for (let s = -road + 0.28; s < road - 0.1; s += 0.42) bit(at - run - 0.42, at - run + 0.42, s, 0.11, 0.0465, white);
+      run += l;
+    }
+  }
+
+  /** A block with the floors that its half plots really have. */
+  block(b, k) {
+    const { ring, n, m, da, db, turn } = k, rand = rng(Math.round(k.cx * 13) * 7919 + Math.round(k.cz * 13) * 104729), R = ring.map((p) => new Vector2(...p)), c = Math.cos(turn), s = Math.sin(turn);
+    b.flat(k.kind === 1 ? 'grass' : 'ground', [R], LOT, k.kind === 1 ? WHITE : k.kind === 2 ? LANDS[0] : C(['#cdc3b1', '#c8bda8', '#c5beb0', '#cbc4a6'][Math.floor(rand() * 4)]));
+    b.skirt('tiles', R, 0, LOT);
+    if (!k.floors) return;
+    if (!k.cleared) this.makeRoom(k);
+    const at = (i, j) => { const u = i * da, v = j * db; return [k.x + u * c - v * s, k.z + u * s + v * c]; }, done = new Uint8Array(n * m), pick = (a) => a[Math.floor(rand() * a.length)];
+    let built = 0; for (const f of k.floors) if (f !== '0') built++;
+    const tight = built / (n * m) > 0.5;
+    for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) {
+      const f = floorsAt(k, i, j); if (!f || done[j * n + i]) continue;
+      const side = Math.min(i, n - 1 - i) < Math.min(j, m - 1 - j), big = f > 4 ? 6 : 0, W = big || (side ? 4 : 2), D = big || (side ? 2 : 4); // plots are 8.66 m wide towards the street
+      const same = (a, o) => a < n && o < m && !done[o * n + a] && floorsAt(k, a, o) === f;
+      let w = 1, d = 1; while (w < W && same(i + w, j)) w++;
+      grow: while (d < D) { for (let a = 0; a < w; a++) if (!same(i + a, j + d)) break grow; d++; }
+      for (let o = 0; o < d; o++) for (let a = 0; a < w; a++) done[(j + o) * n + i + a] = 1;
+      let P = [at(i, j), at(i, j + d), at(i + w, j + d), at(i + w, j)]; const whole = i && j && i + w < n && j + d < m ? true : P.every(([x, z]) => inside(R, x, z)); // turns as the walls ask
+      if (!whole) { P = clip(ring, P); if (P.length < 3 || Math.abs(size(P)) < 0.35) continue; if (size(P) > 0) P.reverse(); }
+      this.home(b, k, P, f, whole, tight, rand, pick, (x, z) => { const u = x - k.x, v = z - k.z, a = Math.floor((u * c + v * s) / da), o = Math.floor((v * c - u * s) / db); return inside(R, x, z) ? floorsAt(k, a, o) : -1; }, turn);
+    }
+  }
+  /** Takes away the half plots that a place of the guide stands on. */
+  makeRoom(k) {
+    k.cleared = true;
+    const c = Math.cos(k.turn), s = Math.sin(k.turn), far = Math.hypot(k.n * k.da, k.m * k.db) / 2 + 4, mx = k.x + ((k.n * k.da) / 2) * c - ((k.m * k.db) / 2) * s, mz = k.z + ((k.n * k.da) / 2) * s + ((k.m * k.db) / 2) * c;
+    const here = this.gyms.filter((g) => Math.hypot(g.x - mx, g.z - mz) < far);
+    if (!here.length) return;
+    let out = '';
+    for (let j = 0; j < k.m; j++) for (let i = 0; i < k.n; i++) {
+      const u = (i + 0.5) * k.da, v = (j + 0.5) * k.db, x = k.x + u * c - v * s, z = k.z + u * s + v * c;
+      out += here.some((g) => { const dx = x - g.x, dz = z - g.z, f = dx * g.out[0] + dz * g.out[1], r = dx * g.out[1] - dz * g.out[0], R = g.r + 0.62; return Math.abs(r) < R && f > -R && f < 9; }) ? '0' : k.floors[j * k.n + i];
+    }
+    k.floors = out;
+  }
+  /** A building over the corners P. look(x, z) tells the floors next door, 0 in a yard and -1 in the street. */
+  home(b, k, P, f, whole, tight, rand, pick, look, turn) {
+    let cx = 0, cz = 0; for (const p of P) { cx += p[0] / P.length; cz += p[1] / P.length; }
+    const r = Math.min(4, Math.max(...P.map((p) => Math.hypot(p[0] - cx, p[1] - cz)))), y = LOT, h = SHOP + (f - 1) + rand() * 0.16, top = y + h, tower = f > 3;
+    b.self = [cx, cz, r * 0.7, 0];
+    const tint = pick(tower ? TINTS : HOUSES), body = f > 7 && rand() < 0.22 ? 'glass' : pick(AIRY), start = Math.floor(rand() * 2) / 2, open = f > 4 && rand() < 0.75; // some towers keep blind walls over their neighbours
+    let front = null;
+    P.forEach((p, i) => {
+      const q = P[(i + 1) % P.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l < 0.05) return;
+      const N = facing(p, q), mx = (p[0] + q[0]) / 2 + N[0] * 0.4, mz = (p[1] + q[1]) / 2 + N[2] * 0.4, by = look(mx, mz);
+      if (by > 0) { if (f > 1) { const mid = open && by < f - 1 ? y + SHOP + by - 1 : top; b.wall('party', p, q, y + SHOP - 0.02, mid, N, tint, 0, 0.72, 1); if (mid < top) b.wall(body, p, q, mid, top, N, tint, start, 0.92, 1.05); } return; } // no building is ever cut below its ground floor
+      if (by < 0) { const e = this.streets.nearest(mx + N[0], mz + N[2]); front = N; b.wall(e && e.e.kind < 4 ? 'shops' : rand() < 0.16 ? 'shops' : 'doors', p, q, y, y + SHOP, N, WHITE, Math.floor(rand() * 8) / 8, 0.86, 1); } else b.wall('doors', p, q, y, y + SHOP, N, tint, Math.floor(rand() * 4) / 4, 0.8, 0.95);
+      if (h > SHOP + 0.2) b.wall(body, p, q, y + SHOP, top, N, tint, start, 0.92, 1.05);
     });
-    const top = y + h;
-    if (!tower && (d < 27 || rand() < 0.5)) { // two slopes of tiles, along the longer side
-      const along = w >= l, E = corners(x, z, w + 0.2, l + 0.2, turn), col = pick(TILES), up = 0.42 + rand() * 0.16, mid = (a, c) => [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2], [A, B] = along ? [mid(E[0], E[3]), mid(E[1], E[2])] : [mid(E[0], E[1]), mid(E[3], E[2])];
-      const [G, H] = along ? [mid(P[0], P[3]), mid(P[1], P[2])] : [mid(P[0], P[1]), mid(P[3], P[2])];
-      const slope = (p, q, m, k) => { const N = facing(p, q), L = Math.hypot(q[0] - p[0], q[1] - p[1]); b.quad('shingle', [p[0], top - 0.04, p[1]], [q[0], top - 0.04, q[1]], [k[0], top + up, k[1]], [m[0], top + up, m[1]], [0, 0], [L, 0], [L, 0.9], [0, 0.9], [N[0] * 0.55, 0.84, N[2] * 0.55], col, 0.86, 1.06); };
-      const gable = (p, q, m) => { b.tri('plain', [p[0], top, p[1]], [q[0], top, q[1]], [m[0], top + up - 0.03, m[1]], [0, 0], [1, 0], [0.5, 1], facing(p, q), tint, 0.9, 0.9, 1); };
-      if (along) { slope(E[0], E[1], A, B); slope(E[2], E[3], B, A); gable(P[1], P[2], H); gable(P[3], P[0], G); } else { slope(E[1], E[2], A, B); slope(E[3], E[0], B, A); gable(P[0], P[1], G); gable(P[2], P[3], H); }
-      if (rand() < 0.3) { const q = corners(x, z, w * 0.5, l * 0.5, turn)[2]; b.box('plain', q[0], top + 0.1, q[1], 0.16, 0.5, 0.16, turn, C('#a86a50')); }
-    } else {
-      b.quad('roof', ...P.map(([a, c]) => [a, top, c]), [0, 0], [w / 2, 0], [w / 2, l / 2], [0, l / 2], [0, 1, 0], pick(FLATS));
-      if (rand() < 0.65) { b.box('party', x + (rand() - 0.5) * 0.5, top, z + (rand() - 0.5) * 0.5, 0.44, 0.28, 0.38, turn, tint); b.box('plain', x + (rand() - 0.5) * 0.4, top, z + (rand() - 0.5) * 0.4, 0.22, 0.36, 0.22, turn, TINTS[3]); }
+    if (whole && f < 3 && P.length === 4 && rand() < (tight ? 0.16 : 0.75)) this.gable(b, P, cx, cz, top, pick(TILES), tint, rand);
+    else {
+      const col = pick(FLATS), flat = P.map(([a, c]) => [a, top, c]);
+      for (let i = 1; i < P.length - 1; i++) b.tri('roof', flat[0], flat[i], flat[i + 1], [P[0][0] / 2, P[0][1] / 2], [P[i][0] / 2, P[i][1] / 2], [P[i + 1][0] / 2, P[i + 1][1] / 2], [0, 1, 0], col);
+      if (P.length === 4 && r > 1.2) { // the stairs and the water tank
+        const q = [cx + (P[0][0] - cx) * 0.45, cz + (P[0][1] - cz) * 0.45];
+        if (rand() < (tower ? 0.9 : 0.4)) b.box('party', q[0], top, q[1], tower ? 0.95 : 0.6, tower ? 0.6 : 0.4, tower ? 0.8 : 0.5, -turn, tint);
+        if (rand() < 0.45) b.box('plain', cx + (P[1][0] - cx) * 0.5, top, cz + (P[1][1] - cz) * 0.5, 0.3, 0.42, 0.3, -turn, pick([TINTS[3], C('#4f7fb5'), C('#d8d6d2')]));
+      }
     }
     b.free();
   }
+  /** Two slopes of tiles along the longer side. */
+  gable(b, P, cx, cz, top, col, tint, rand) {
+    const w = Math.hypot(P[1][0] - P[0][0], P[1][1] - P[0][1]), l = Math.hypot(P[2][0] - P[1][0], P[2][1] - P[1][1]), Q = w >= l ? P : [P[1], P[2], P[3], P[0]], short = Math.min(w, l), up = Math.min(1.1, short * 0.24 + rand() * 0.12), mid = (a, c) => [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2], E = Q.map(([x, z]) => { const d = Math.hypot(x - cx, z - cz); return [cx + (x - cx) * (1 + 0.14 / d), cz + (z - cz) * (1 + 0.14 / d)]; });
+    const A = mid(E[0], E[3]), B = mid(E[1], E[2]), G = mid(Q[0], Q[3]), K = mid(Q[1], Q[2]);
+    const slope = (p, q, m, k) => { const N = facing(p, q), L = Math.hypot(q[0] - p[0], q[1] - p[1]); b.quad('shingle', [p[0], top - 0.04, p[1]], [q[0], top - 0.04, q[1]], [k[0], top + up, k[1]], [m[0], top + up, m[1]], [0, 0], [L, 0], [L, short * 0.55], [0, short * 0.55], [N[0] * 0.55, 0.84, N[2] * 0.55], col, 0.86, 1.06); };
+    slope(E[0], E[1], A, B); slope(E[2], E[3], B, A);
+    for (const [p, q, m] of [[Q[1], Q[2], K], [Q[3], Q[0], G]]) b.tri('plain', [p[0], top, p[1]], [q[0], top, q[1]], [m[0], top + up - 0.03, m[1]], [0, 0], [1, 0], [0.5, 1], facing(p, q), tint, 0.9, 0.9, 1);
+  }
 
   tree(b, x, z, s, leaf, rand) {
-    b.box('plain', x, 0, z, 0.09, 0.8 * s, 0.09, rand() * 3, C('#6b4b38'));
+    const H = 1.25 * s;
+    b.box('plain', x, 0, z, 0.08 + s * 0.05, 0.7 * s, 0.08 + s * 0.05, rand() * 3, C('#6b4b38'));
     for (let i = 0; i < 4; i++) {
-      const a = i * 0.785 + rand() * 0.4, w = (0.62 + rand() * 0.18) * s, y = 0.6 * s + rand() * 0.12, dx = Math.cos(a) * w, dz = Math.sin(a) * w, lean = (rand() - 0.5) * 0.3;
-      b.quad(leaf, [x - dx, y, z - dz], [x + dx, y, z + dz], [x + dx + dz * lean, y + 1.25 * s, z + dz - dx * lean], [x - dx + dz * lean, y + 1.25 * s, z - dz - dx * lean], [0, 0], [1, 0], [1, 1], [0, 1], [0.2, 0.96, 0.2], WHITE, 0.72, 1.1);
+      const a = i * 0.785 + rand() * 0.4, w = (0.62 + rand() * 0.18) * s, y = 0.5 * s + rand() * 0.1, dx = Math.cos(a) * w, dz = Math.sin(a) * w, lean = (rand() - 0.5) * 0.3;
+      b.quad(leaf, [x - dx, y, z - dz], [x + dx, y, z + dz], [x + dx + dz * lean, y + H, z + dz - dx * lean], [x - dx + dz * lean, y + H, z - dz - dx * lean], [0, 0], [1, 0], [1, 1], [0, 1], [0.2, 0.96, 0.2], WHITE, 0.72, 1.1);
     }
-    const w = 0.6 * s, y = 1.3 * s;
+    const w = 0.6 * s, y = 1.2 * s;
     b.quad(leaf, [x - w, y, z + w], [x + w, y, z + w], [x + w, y, z - w], [x - w, y, z - w], [0, 0], [1, 0], [1, 1], [0, 1], [0, 1, 0], WHITE, 1.05, 1.05);
   }
 
@@ -338,8 +398,8 @@ export class World {
     for (let i = 0; i < 6; i++) box(0, 1.87 + i * 0.14, 0, 3.5 - i * i * 0.075, 0.14, 3.3 - i * 0.1, i % 2 ? '#b9c0c6' : '#a9b1b8');
     out.add(hang(put, g.out, 2.6, 1.55, 2.1, [[1, 1.76], [-1, -1.74]], board('LUNA PARK', '#27508f', '#ffe9b0'))); return out;
   }
-  needle(b) {
+  needle(b) { // 67.5 metres, as the real one
     const [x, z] = this.obelisk, c = C('#f6f1e6'), step = (w0, w1, y0, y1) => { const P = [[-1, 1], [1, 1], [1, -1], [-1, -1]]; P.forEach((p, i) => { const q = P[(i + 1) % 4], n = [-(q[1] - p[1]) / 2, 0.05, (q[0] - p[0]) / 2]; b.quad('plain', [x + p[0] * w0, y0, z + p[1] * w0], [x + q[0] * w0, y0, z + q[1] * w0], [x + q[0] * w1, y1, z + q[1] * w1], [x + p[0] * w1, y1, z + p[1] * w1], [0, 0], [1, 0], [1, 4], [0, 4], n, c, 0.86, 1.04); }); };
-    b.box('grass', x, 0.05, z, 2.6, 0.08, 2.6); b.box('plain', x, 0.13, z, 1.3, 0.16, 1.3, 0, c); step(0.42, 0.3, 0.28, 6.4); step(0.3, 0.03, 6.4, 7);
+    b.box('grass', x, 0.05, z, 9, 0.12, 9); b.box('plain', x, 0.17, z, 4.4, 0.3, 4.4, 0, c); step(1.15, 0.62, 0.47, 21); step(0.62, 0.05, 21, 22.5);
   }
 }

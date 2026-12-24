@@ -1,26 +1,27 @@
 // The street network: distances on foot, routes and where one can stand.
-// Lengths are in metres; positions are in map units.
+// Lengths are in metres; positions are in map units. It grows as pieces of the city arrive.
 export class Streets {
-  constructor(map) {
-    this.unit = map.unit;
-    this.names = map.names;
-    this.nodes = [];
-    for (let i = 0; i < map.nodes.length; i += 2) this.nodes.push({ x: map.nodes[i] / 10, z: map.nodes[i + 1] / 10, out: [] });
-    this.cells = new Map();
-    this.edges = map.edges.map(([a, b, street, kind, mid], i) => {
-      const A = this.nodes[a], B = this.nodes[b], line = [[A.x, A.z]];
-      for (let k = 0; k < mid.length; k += 2) line.push([mid[k] / 10, mid[k + 1] / 10]);
-      line.push([B.x, B.z]);
-      const e = { i, a, b, street, kind, half: map.half[kind], long: line.slice(1).reduce((s, q, k) => s + Math.hypot(q[0] - line[k][0], q[1] - line[k][1]), 0) * map.unit, line };
-      A.out.push([b, e]); B.out.push([a, e]);
-      line.slice(1).forEach((q, k) => { // noted down in every cell it goes through, with some room around it
-        const p = line[k], s = { e, k, p, q }, n = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 3) || 1, seen = new Set();
-        for (let j = 0; j <= n; j++) { const x = p[0] + ((q[0] - p[0]) * j) / n, z = p[1] + ((q[1] - p[1]) * j) / n; for (const dx of [-4, 4]) for (const dz of [-4, 4]) seen.add(`${Math.floor((x + dx) / 10)},${Math.floor((z + dz) / 10)}`); }
-        for (const key of seen) { if (!this.cells.has(key)) this.cells.set(key, []); this.cells.get(key).push(s); }
-      });
-      return e;
+  constructor(unit) { Object.assign(this, { unit, nodes: [], byPlace: new Map(), edges: [], cells: new Map(), trees: new Map() }); }
+
+  node(x, z) {
+    const k = `${x},${z}`;
+    let n = this.byPlace.get(k);
+    if (n === undefined) { n = this.nodes.push({ x: x / 10, z: z / 10, out: [], half: 0 }) - 1; this.byPlace.set(k, n); }
+    return n;
+  }
+  /** One street between two corners: a flat list of tenths of a unit, already in the measures of the map. */
+  add(name, kind, half, flat) {
+    const n = flat.length, a = this.node(flat[0], flat[1]), b = this.node(flat[n - 2], flat[n - 1]), line = [];
+    for (let k = 0; k < n; k += 2) line.push([flat[k] / 10, flat[k + 1] / 10]);
+    const e = { i: this.edges.length, a, b, name, kind, half, long: line.slice(1).reduce((s, q, k) => s + Math.hypot(q[0] - line[k][0], q[1] - line[k][1]), 0) * this.unit, line };
+    this.edges.push(e); this.nodes[a].out.push([b, e]); this.nodes[b].out.push([a, e]); this.trees.clear();
+    for (const v of [a, b]) this.nodes[v].half = Math.max(this.nodes[v].half, half);
+    line.slice(1).forEach((q, k) => { // noted down in every cell it goes through, with some room around it
+      const p = line[k], s = { e, k, p, q }, m = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 4) || 1, seen = new Set();
+      for (let j = 0; j <= m; j++) { const x = p[0] + ((q[0] - p[0]) * j) / m, z = p[1] + ((q[1] - p[1]) * j) / m; for (const dx of [-6, 0, 6]) for (const dz of [-6, 0, 6]) seen.add(`${Math.floor((x + dx) / 10)},${Math.floor((z + dz) / 10)}`); }
+      for (const key of seen) { if (!this.cells.has(key)) this.cells.set(key, []); this.cells.get(key).push(s); }
     });
-    this.trees = new Map(); // shortest ways already worked out, by starting node
+    return e;
   }
 
   static closest(x, z, p, q) {
@@ -33,7 +34,7 @@ export class Streets {
     let best = null;
     const look = (s) => { const [px, pz, t] = Streets.closest(x, z, s.p, s.q), d = Math.hypot(px - x, pz - z); if (!best || d < best.d) best = { e: s.e, k: s.k, t, x: px, z: pz, d }; };
     (this.cells.get(`${Math.floor(x / 10)},${Math.floor(z / 10)}`) || []).forEach(look);
-    if (!best && all) for (const e of this.edges) e.line.slice(1).forEach((q, k) => look({ e, k, p: e.line[k], q }));
+    if (!best && all) for (const e of this.edges) if (Math.abs(e.line[0][0] - x) < 260 && Math.abs(e.line[0][1] - z) < 260) e.line.slice(1).forEach((q, k) => look({ e, k, p: e.line[k], q }));
     if (!best) return null;
     let run = 0, along = 0;
     best.e.line.slice(1).forEach((q, k) => { const l = Math.hypot(q[0] - best.e.line[k][0], q[1] - best.e.line[k][1]); if (k < best.k) along += l; if (k === best.k) along += l * best.t; run += l; });

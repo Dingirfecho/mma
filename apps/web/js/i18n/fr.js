@@ -66,8 +66,8 @@ export default {
   preview: 'Ceci ne marche pas dans l’aperçu. Utilisez-le sur {a}.',
   about: 'D’où viennent les données',
   aboutText: 'La liste a été établie en décembre 2026. Les lieux vérifiés ont été comparés à leurs sites et à des annuaires de salles. Le reste vient d’Overture Maps, surtout de pages Facebook publiques, et peut avoir déménagé, fermé ou changé de discipline.',
-  aboutCity: 'Les avenues, le fleuve, les parcs et les quartiers viennent du plan réel. Les maisons, les façades des salles et les personnes aux portes sont illustratives. Certains lieux sont décalés de trois rues au plus pour tenir sur la carte : c’est l’adresse écrite qui compte.',
-  aboutMap: 'Plan et lieux : Overture Maps, avec les rues de © OpenStreetMap contributors (ODbL).',
+  aboutCity: 'Les rues et leurs noms, le fleuve et les parcs viennent du plan réel. La forme et la hauteur des bâtiments ont été mesurées sur des photos satellite de 2023, à quelques mètres près, et les arbres viennent aussi de photos satellite. Les couleurs, les façades des maisons et des salles, les voitures et les passants sont illustratifs. Chaque salle est dans sa rue : c’est l’adresse écrite qui compte.',
+  aboutMap: 'Plan et lieux : Overture Maps, avec les rues de © OpenStreetMap contributors (ODbL). Bâtiments : Open Buildings 2.5D Temporal de Google (CC BY 4.0). Arbres : carte de hauteur des cimes de Meta et du WRI (CC BY 4.0). Les données ont été adaptées.',
   tunes: { dojo: 'Le dojo', bag: 'Le sac de frappe', roda: 'La roda', ring: 'Le ring', temple: 'Le temple' },
   guide: {
     title: 'Fede de La Cueva',

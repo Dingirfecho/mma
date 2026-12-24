@@ -1,7 +1,8 @@
 import {
   CanvasTexture, Color, DirectionalLight, Group, HemisphereLight, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, OctahedronGeometry, OrthographicCamera, PCFShadowMap, PlaneGeometry, Scene, Vector3, WebGLRenderer,
 } from '../vendor/three.min.js';
-import { Streets } from './graph.js';
+import { City } from './city.js';
+import { Names, short, stretch } from './names.js';
 import { Batch, setNight as cityNight, view, World } from './world.js';
 import { canvas as sheet, rng } from './textures.js';
 import { animate, person, randomLook } from './people.js';
@@ -32,13 +33,14 @@ sun.shadow.normalBias = 0.05;
 sun.shadow.bias = -0.0008;
 if (renderer) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFShadowMap; renderer.shadowMap.autoUpdate = false; }
 
-const TILTS = [0.72, 1.08], NEAR = 2, CLOSEST = 4; // from level NEAR on there are houses and people
+const TILTS = [0.72, 1.08], ZOOM = [0, 0.23, 0.95, 7, 16, 32, 56], NEAR = 3, FOOT = 5, CLOSEST = 6; // pixels per unit; from level NEAR on there are houses and people
+const names = new Names(); scene.add(names.group);
 const DAY = { sun: new Color('#ffeecb'), sunK: 2.7, up: new Color('#cfe0ff'), down: new Color('#a58a7c'), skyK: 1.75, back: ['#3f6aa8', '#6f9cc8', '#a7cbd8', '#dbe3d6', '#f7d9b4'] };
 const NIGHT = { sun: new Color('#8ea6ff'), sunK: 0.8, up: new Color('#4c5fb0'), down: new Color('#3a2a52'), skyK: 1.25, back: ['#0b1230', '#151c46', '#28285e', '#46366e', '#7a4c74'] };
-const state = { night: store.get('night') === '1', nightK: 0, turn: 0, yaw: Math.PI / 4, tilt: 0, pitch: TILTS[0], level: 3, zoom: 30, x: 0, z: 0, goal: { x: 0, z: 0 }, follow: true, w: 0, h: 0, spot: null, busy: false };
+const state = { night: store.get('night') === '1', nightK: 0, turn: 0, yaw: Math.PI / 4, tilt: 0, pitch: TILTS[0], level: FOOT, zoom: 30, x: 0, z: 0, goal: { x: 0, z: 0 }, follow: true, w: 0, h: 0, spot: null, busy: false };
 state.nightK = state.night ? 1 : 0;
 
-let map, streets, world, box;
+let map, city, streets, world, box, K = 1;
 const spots = []; // everything that can have a pin
 const kept = (k, or) => { try { return JSON.parse(store.get(k) || 'null') ?? or; } catch { return or; } };
 const ids = (k) => new Set([].concat(kept(k, [])).filter((x) => typeof x === 'string'));
@@ -56,10 +58,10 @@ function paintSky() {
   g.fillStyle = f; g.fillRect(0, 0, w, h);
 }
 const facing = () => (state.level ? Math.PI / 4 + (state.turn * Math.PI) / 2 : 0.3); // seen whole, almost with the north up
-/** Level 0 shows everything and 4 is closest. */
+/** Level 0 shows everything and CLOSEST is closest. */
 function zoomFor(l) {
   const small = Math.min(state.w, state.h) < 600 ? 0.8 : 1;
-  if (l) return [0, 3.4, 15, 31, 56][l] * small;
+  if (l) return ZOOM[l] * small;
   const w = (box.x1 - box.x0) * 1.12, d = (box.z1 - box.z0) * 1.12;
   return Math.min(state.w / w, (state.h - (state.w < 700 ? 280 : 200)) / (d * Math.sin(TILTS[1])));
 }
@@ -83,7 +85,7 @@ const hero = { x: 0, z: 0, facing: 0, path: [], then: null, moving: false, mesh:
 const crowd = [], cars = [], class_ = []; let teachers = [], fede = null;
 const spin = (m, want, k) => { m.rotation.y += ((((want - m.rotation.y) % TAU) + Math.PI * 3) % TAU - Math.PI) * k; };
 // The tatami of La Cueva is open to everyone.
-const onMat = (x, z) => { const h = game.home; if (!h) return false; const dx = x - h.x, dz = z - h.z, f = dx * h.out[0] + dz * h.out[1], r = dx * h.out[1] - dz * h.out[0]; return Math.abs(r) < 1.5 && f > -1.1 && f < 2.8; };
+const onMat = (x, z) => { const h = game.home; if (!h) return false; const dx = x - h.x, dz = z - h.z, f = dx * h.out[0] + dz * h.out[1], r = dx * h.out[1] - dz * h.out[0]; return Math.abs(r) < 1.5 && f > -1.1 && f < 3.9; };
 const open = (x, z) => streets.open(x, z) || onMat(x, z);
 const floor = (x, z) => { const h = game.home, dx = x - h.x, dz = z - h.z, f = dx * h.out[0] + dz * h.out[1]; return onMat(x, z) && f < 1.65 ? 0.2 : GROUND; };
 
@@ -112,7 +114,7 @@ function moveHero(dt, time) {
   if (going) hero.act = null;
   hero.mesh.position.set(hero.x, lerp(hero.mesh.position.y, floor(hero.x, hero.z), Math.min(1, dt * 14)), hero.z);
   spin(hero.mesh, hero.facing, Math.min(1, dt * 12));
-  hero.mesh.scale.setScalar(state.level === NEAR ? 1.5 : 0.95);
+  hero.mesh.scale.setScalar(state.level === NEAR ? 2.1 : state.level === NEAR + 1 ? 1.3 : 0.86);
   if (hero.act && time > hero.act.until) hero.act = null;
   animate(hero.mesh.userData.figure, going ? 'walk' : hero.act?.pose || (onMat(hero.x, hero.z) ? 'guard' : 'idle'), hero.act ? time - hero.act.from : time * (going ? 1.15 : 1));
   if (state.follow && state.level) Object.assign(state.goal, { x: hero.x, z: hero.z });
@@ -125,7 +127,7 @@ function strike() { if (hero.moving || !hero.mesh) return; const pose = ['punch'
 function put(x, z) { Object.assign(hero, { x, z, path: [], then: null }); state.follow = true; Object.assign(state.goal, { x, z }); }
 function walkTo(goal, then) {
   const p = streets.path(hero.x, hero.z, goal);
-  if (!p) return false;
+  if (!p || !p.pts.length || p.long === Infinity) return false;
   hero.path = p.pts; hero.then = then || null; state.follow = true;
   if (state.level < NEAR) state.level = NEAR;
   return true;
@@ -135,8 +137,8 @@ function walkTo(goal, then) {
 function onEdge(side) {
   const near = [];
   for (let i = 0; i < 14 && !near.length; i++) {
-    const a = Math.random() * TAU, r = 5 + Math.random() * 22, q = streets.nearest(state.x + Math.cos(a) * r, state.z + Math.sin(a) * r);
-    if (q && q.e.long > 60 && (side || q.e.kind < 4)) near.push(q);
+    const a = Math.random() * TAU, r = 5 + Math.random() * 30, q = streets.nearest(state.x + Math.cos(a) * r, state.z + Math.sin(a) * r);
+    if (q && q.e.long > 40 && (side || q.e.kind < 6)) near.push(q);
   }
   return near[0];
 }
@@ -146,7 +148,7 @@ function advance(a, step, side) {
   while (step > 0) {
     const p = line[a.k];
     if (!p) { // take another street at the corner; vehicles prefer to go straight on
-      const n = a.back ? a.e.a : a.e.b, out = streets.nodes[n].out.filter(([, e]) => e !== a.e && (a.walk || e.kind < 4));
+      const n = a.back ? a.e.a : a.e.b, out = streets.nodes[n].out.filter(([, e]) => e !== a.e && (a.walk || e.kind < 6));
       if (!out.length) { a.alive = false; return; }
       const turn = ([v]) => { const m = streets.nodes[v], c = streets.nodes[n], d = Math.atan2(m.x - c.x, m.z - c.z) - a.dir; return Math.abs(((d + Math.PI * 3) % TAU) - Math.PI); };
       const [, e] = a.walk ? out[Math.floor(Math.random() * out.length)] : out.sort((x, y) => turn(x) - turn(y))[0];
@@ -165,8 +167,8 @@ function moveOthers(dt, time) {
   for (const a of [...crowd, ...cars]) {
     a.mesh.visible = show;
     if (!show) continue;
-    if (!a.alive || Math.hypot(a.x - state.x, a.z - state.z) > 40) { const q = onEdge(a.walk); if (!q) { a.mesh.visible = false; continue; } place_(a, q, Math.random() < 0.5); a.px = undefined; a.dir = 0; }
-    advance(a, dt * a.speed, a.walk ? (e) => Math.max(0.2, e.half - 0.24) * a.side : (e) => (e.half > 0.8 ? 0.36 : 0.2));
+    if (!a.alive || Math.hypot(a.x - state.x, a.z - state.z) > 48) { const q = onEdge(a.walk); if (!q) { a.mesh.visible = false; continue; } place_(a, q, Math.random() < 0.5); a.px = undefined; a.dir = 0; }
+    advance(a, dt * a.speed, a.walk ? (e) => Math.max(0.2, e.half - 0.5) * a.side : (e) => (e.half > 3 ? 1.1 : 0.55));
     if (!a.alive || a.px === undefined) { a.mesh.visible = false; continue; }
     a.mesh.position.set(a.px, GROUND, a.pz);
     spin(a.mesh, a.dir, Math.min(1, dt * 7));
@@ -196,6 +198,7 @@ function vehicle(i) {
     if (taxi) box(0, 0.42, -0.05, 0.16, 0.06, 0.08, '#d6231f');
     for (const x of [-0.19, 0.19]) { for (const z of [-0.3, 0.32]) box(x, 0, z, 0.08, 0.15, 0.18, '#1c1b22'); box(x * 0.75, 0.15, 0.49, 0.09, 0.05, 0.02, '#fff0b8'); box(x * 0.75, 0.15, -0.49, 0.09, 0.05, 0.02, '#e0392e'); }
   }
+  g.scale.setScalar(bus ? 1.55 : 1.3);
   g.add(b.meshes());
   g.traverse((o) => { o.castShadow = false; });
   return g;
@@ -229,26 +232,37 @@ game.write = () => write();
 /** Puts new clothes on the walker. */
 game.dress = (look) => { game.look = cleanLook(look); store.set('look', JSON.stringify(game.look)); if (!hero.mesh) return; drop(hero.mesh); hero.mesh = stand(game.look, true); scene.add(hero.mesh); };
 /** Straight to the door of a place. */
-game.jump = (g) => { closeSpot(); curtain(() => { const d = doorOf(g); put(d.x, d.z); hero.facing = Math.atan2(-g.out[0], -g.out[1]); if (state.level < NEAR) state.level = 3; openSpot(g); }); };
-/** On foot along the avenues, however far it is. */
-game.walk = (g) => { closeSpot(); if (walkTo({ node: g.node }, () => openSpot(g)) && state.level > NEAR) state.level = 3; };
+game.jump = (g) => { closeSpot(); curtain(() => { const d = doorOf(g); put(d.x, d.z); hero.facing = Math.atan2(-g.out[0], -g.out[1]); if (state.level < NEAR) state.level = FOOT; openSpot(g); }, doorOf(g)); };
+/** On foot along the streets. When it is far, the walk starts a few blocks away. */
+game.walk = (g) => {
+  closeSpot();
+  const d = doorOf(g), go = () => { if (walkTo(d, () => openSpot(g)) && state.level > FOOT) state.level = FOOT; };
+  if (Math.hypot(d.x - hero.x, d.z - hero.z) < WALK) { go(); return; }
+  curtain(() => {
+    const from = Math.atan2(hero.x - d.x, hero.z - d.z), near = streets.nodes.filter((n) => { const l = Math.hypot(n.x - d.x, n.z - d.z); return n.out.length > 2 && l > 80 && l < 150; });
+    const off = (n) => Math.abs(((Math.atan2(n.x - d.x, n.z - d.z) - from + Math.PI * 3) % TAU) - Math.PI), start = near.sort((a, b) => off(a) - off(b)).slice(0, 12).find((n) => streets.path(n.x, n.z, d)?.long < 900);
+    if (!start) { put(d.x, d.z); openSpot(g); return; }
+    put(start.x, start.z); if (state.level < NEAR) state.level = FOOT; setTimeout(go, 500);
+  }, d);
+};
+const WALK = 260; // units
 function visit(p) {
   closeSpot();
   if (p.kind !== 'gym') return openSpot(p);
   const d = doorOf(p), away = Math.hypot(d.x - hero.x, d.z - hero.z);
   if (away < 0.6) return openSpot(p);
-  if (away > 110) return game.jump(p);
-  walkTo({ node: p.node }, () => openSpot(p));
+  if (away > WALK || !walkTo(d, () => openSpot(p))) game.jump(p);
 }
 function openSpot(p) {
   state.spot = p;
-  if (p.kind === 'gym') { face(p); hero.facing = Math.atan2(p.x - hero.x, p.z - hero.z); } else if (p.kind !== 'guide') { state.follow = false; Object.assign(state.goal, { x: p.x, z: p.z }); if (state.level < NEAR) state.level = NEAR; }
+  if (p.kind === 'gym') { face(p); hero.facing = Math.atan2(p.x - hero.x, p.z - hero.z); } else if (p.kind !== 'guide') { state.follow = false; Object.assign(state.goal, { x: p.x, z: p.z }); if (state.level < NEAR) state.level = NEAR + 1; }
   showSpot();
 }
 game.open = openSpot;
 /** Turns the view so that the front of a place is in sight. */
 function face(p) {
-  const now = Math.round(state.turn), best = [0, 1, -1, 2].map((d) => [Math.sin(Math.PI / 4 + ((now + d) * Math.PI) / 2) * p.out[0] + Math.cos(Math.PI / 4 + ((now + d) * Math.PI) / 2) * p.out[1], d]).find(([k]) => k > 0.35);
+  const now = Math.round(state.turn), front = (d) => Math.sin(Math.PI / 4 + ((now + d) * Math.PI) / 2) * p.out[0] + Math.cos(Math.PI / 4 + ((now + d) * Math.PI) / 2) * p.out[1], ways = [0, 1, -1, 2].map((d) => [front(d), d]);
+  const best = ways.find(([k]) => k > 0.72) || ways.sort((a, b) => b[0] - a[0])[0];
   if (best) state.turn = now + best[1];
 }
 function closeSpot() { if (state.spot) { state.spot = null; showSpot(); } }
@@ -290,7 +304,7 @@ function movePins() {
   const taken = ['banner', 'menu', 'quick', 'camera', 'info', 'strip'].filter((id) => !$(id).hidden).map((id) => { const r = $(id).getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; });
   const far0 = state.level === 0, sight = [], margin = 60;
   for (const s of spots) {
-    if (s.kind === 'gym' ? !game.shown.has(s) : s.kind === 'zone' ? state.level > 1 : s.kind === 'guide' && state.level < NEAR) continue;
+    if (s.kind === 'gym' ? !game.shown.has(s) : s.kind === 'zone' ? state.level >= NEAR : s.kind === 'guide' && state.level < NEAR) continue;
     const [x, y] = project(s.x, state.level >= NEAR ? s.top : 0.3, s.z);
     if (x < -margin || x > state.w + margin || y < 0 || y > state.h + margin) continue;
     sight.push([RANK(s), Math.hypot(x - state.w / 2, y - state.h / 2), s, x, y]);
@@ -300,11 +314,11 @@ function movePins() {
   let n = 0;
   for (const [, , s, x, y] of sight) {
     if (n >= 90) break;
-    const on = s === state.spot, big = s.casa || on || s.kind === 'here' || s.kind === 'guide', area = s.kind === 'zone', small = far0 || state.level === 1, size = area ? 0 : small && !big ? 12 : 24, dot = [x - size / 2 + 2, y - size, x + size / 2 - 2, y - 2];
+    const on = s === state.spot, big = s.casa || on || s.kind === 'here' || s.kind === 'guide', area = s.kind === 'zone', small = state.level < NEAR, size = area ? 0 : small && !big ? 12 : 24, dot = [x - size / 2 + 2, y - size, x + size / 2 - 2, y - 2];
     if (!big && !area && hits(used, dot)) continue;
     const text = area ? s.name : s.kind === 'here' ? t.near : nameOf(s), px = far0 || area ? 7.4 : 8.2, w = Math.min(230, Math.max(40, text.length * px + 22)), label = area ? [x - w / 2, y - 12, x + w / 2, y + 12] : [x - w / 2 - 2, y - size - 26, x + w / 2 + 2, y - size];
     const hit = label[0] < 0 || label[2] > state.w || label[1] < 0 || hits(taken, label) || hits(used, label), wants = big || area || s.kind === 'sight' || (far0 ? game.liked.has(s.id) || game.shown.size < 40 : true);
-    if (area && (hit || (far0 && s.caba) || (!far0 && !s.caba && state.zoom > 5))) continue;
+    if (area && (hit || (far0 && s.caba) || (!far0 && !s.caba && state.zoom > 0.6))) continue;
     const b = pinFor(n++);
     if (b._s !== s || b._t !== text) { b._s = s; b._t = text; b.firstChild.textContent = text; b.setAttribute('aria-label', text); }
     b.className = `pin ${s.kind}${s.casa ? ' casa' : ''}${s.kind === 'gym' ? ` v${s.v}` : ''}${on ? ' on' : ''}${(s.casa || on ? hits(taken, label) : !wants || hit) ? ' mute' : ''}${small && !big ? ' tiny' : ''}${game.trained.has(s.id) ? ' done' : ''}${game.liked.has(s.id) ? ' liked' : ''}`;
@@ -319,7 +333,7 @@ const marks = { mesh: null, zoom: 0, dirty: true }, gem = new Matrix4(), TONE = 
 function moveMarks() {
   const m = marks.mesh; m.visible = state.level < NEAR;
   if (!m.visible || (!marks.dirty && Math.abs(marks.zoom / state.zoom - 1) < 0.03)) return;
-  const s = Math.min(9, 3.6 / state.zoom); marks.zoom = state.zoom; marks.dirty = false;
+  const s = Math.min(150, (state.level === 2 ? 6 : 3.6) / state.zoom); marks.zoom = state.zoom; marks.dirty = false;
   let n = 0;
   for (const g of game.gyms) if (game.shown.has(g)) { const k = g.casa ? s * 1.9 : s * (g.v === 2 ? 1.15 : 0.85); gem.makeScale(k, k * 1.3, k).setPosition(g.x, k * 1.3 + 0.5, g.z); m.setMatrixAt(n, gem); m.setColorAt(n++, g.casa ? new Color('#d3202a') : TONE[g.v]); }
   m.count = n; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true;
@@ -331,10 +345,11 @@ function writeStrip(ms) {
   if (hero.moving) moved = true;
   if (ms - stripAt < 160) return;
   stripAt = ms;
-  const near = streets.nearest(hero.x, hero.z, true), h = game.home, m = Math.hypot(hero.x - h.x, hero.z - h.z) * map.unit; zoneHere = world.zoneAt(hero.x, hero.z);
-  const street = streets.names[near.e.street], where = [street, zoneHere && (zoneHere.caba ? `${zoneHere.name}, CABA` : zoneHere.name)].filter(Boolean).join(' · ');
+  const near = streets.nearest(hero.x, hero.z), h = game.home, m = Math.hypot(hero.x - h.x, hero.z - h.z) * city.unit; zoneHere = world.zoneAt(hero.x, hero.z);
+  const nook = near && [near.e.a, near.e.b].map((i) => streets.nodes[i]).find((n) => n.out.length > 2 && Math.hypot(n.x - hero.x, n.z - hero.z) < n.half + 3.5), corner = nook ? [...new Set(nook.out.map(([, e]) => e.name).filter(Boolean))].slice(0, 2).map(short).join(' / ') : '';
+  const street = corner || near?.e.name, where = [street, zoneHere && (zoneHere.caba ? `${zoneHere.name}, CABA` : zoneHere.name)].filter(Boolean).join(' · ');
   let best = null, d = 1e9; for (const g of game.shown) { const q = Math.hypot(g.x - hero.x, g.z - hero.z); if (!g.casa && q < d) { d = q; best = g; } }
-  const text = [where, moved ? '' : t.ui.hint, m < 150 ? t.ui.atHome : fill(t.ui.fromHome, { d: far(m) }), best ? `${best.n} · ${far(d * map.unit)}` : ''].join('|');
+  const text = [where, moved ? '' : t.ui.hint, m < 150 ? t.ui.atHome : fill(t.ui.fromHome, { d: far(m) }), best ? `${best.n} · ${far(d * city.unit)}` : ''].join('|');
   if (text === heard) return;
   heard = text; strip.best = best;
   const [a, b, c, e] = text.split('|');
@@ -353,7 +368,7 @@ game.locate = async (fresh) => {
   Object.assign(here, { x: at.x, z: at.z });
   at.inside = world.onLand(at.x, at.z);
   game.setFilter({});
-  if (at.inside) { const q = streets.nearest(at.x, at.z, true); put(q.x, q.z); if (state.level < NEAR) state.level = 3; }
+  if (at.inside) await new Promise((ok) => { state.busy = false; curtain(() => { const q = streets.nearest(at.x, at.z, true) || at; put(q.x, q.z); if (state.level < NEAR) state.level = FOOT; ok(); }, at); });
   return at;
 };
 game.forget = () => { game.me = null; const i = spots.findIndex((s) => s.kind === 'here'); if (i >= 0) spots.splice(i, 1); game.setFilter({}); };
@@ -375,7 +390,8 @@ function placeCamera() {
   dir.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
   at.set(state.x, 0.6, state.z);
   Object.assign(camera, { left: -w / 2 / zoom, right: w / 2 / zoom, top: (h / 2 - shift) / zoom, bottom: (-h / 2 - shift) / zoom });
-  camera.position.copy(at).addScaledVector(dir, 3000);
+  const away = state.zoom > 3 ? 420 : 22000; camera.near = 1; camera.far = away * 2;
+  camera.position.copy(at).addScaledVector(dir, away);
   camera.lookAt(at); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
   view.uCam.value.set(Math.sin(yaw), Math.cos(yaw));
 }
@@ -383,12 +399,12 @@ function placeSun() {
   const on = state.level >= NEAR;
   if (sun.castShadow !== on) sun.castShadow = on;
   if (!on) return;
-  const r = Math.min(75, (Math.hypot(state.w, state.h) / 2 / zoomFor(Math.max(NEAR, state.level))) * 1.25 + 8), turning = Math.abs(state.yaw - shadowAt.turn) > 0.02, moved = Math.hypot(state.x - shadowAt.x, state.z - shadowAt.z);
+  const r = Math.min(150, (Math.hypot(state.w, state.h) / 2 / zoomFor(Math.max(NEAR, state.level))) * 1.25 + 8), turning = Math.abs(state.yaw - shadowAt.turn) > 0.02, moved = Math.hypot(state.x - shadowAt.x, state.z - shadowAt.z);
   if (moved < r * 0.06 && !turning && shadowAt.level === state.level && !shadowAt.dirty) return;
   Object.assign(shadowAt, { x: state.x, z: state.z, turn: state.yaw, level: state.level, dirty: false });
   const step = (r * 2) / 2048 * 8, x = Math.round(state.x / step) * step, z = Math.round(state.z / step) * step;
-  sun.position.set(x - 34, 60, z + 26); sun.target.position.set(x, 0, z); sun.target.updateMatrixWorld();
-  Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far: 190 }); sun.shadow.camera.updateProjectionMatrix();
+  sun.position.set(x - 85, 150, z + 65); sun.target.position.set(x, 0, z); sun.target.updateMatrixWorld();
+  Object.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far: 420 }); sun.shadow.camera.updateProjectionMatrix();
   renderer.shadowMap.needsUpdate = true;
 }
 function setLevel(l) { state.level = Math.max(0, Math.min(CLOSEST, l)); if (!state.level) { state.follow = false; Object.assign(state.goal, { x: (box.x0 + box.x1) / 2, z: (box.z0 + box.z1) / 2 }); } else if (state.level === NEAR || state.follow || state.goal.whole) state.follow = true; }
@@ -418,10 +434,12 @@ canvas.addEventListener('pointerup', release);
 canvas.addEventListener('pointercancel', release);
 const goal = new Mesh(flat, new MeshBasicMaterial({ color: '#ffd45a', transparent: true, opacity: 0.8, depthWrite: false, map: disc }));
 goal.visible = false; scene.add(goal);
-function curtain(change) {
+/** Lowers a curtain, changes something and lifts it once the streets around a place have arrived. */
+function curtain(change, place) {
   if (state.busy) return;
   state.busy = true; $('loading').textContent = ''; $('fade').classList.remove('off');
-  setTimeout(() => { change(); Object.assign(state, { x: state.goal.x, z: state.goal.z, zoom: zoomFor(state.level) }); shadowAt.dirty = true; setTimeout(() => { $('fade').classList.add('off'); state.busy = false; }, 120); }, calm.matches ? 0 : 420);
+  const ready = place ? Promise.race([city.want(place.x, place.z, 200), new Promise((ok) => setTimeout(ok, 12000))]) : null;
+  setTimeout(async () => { await ready; change(); Object.assign(state, { x: state.goal.x, z: state.goal.z, zoom: zoomFor(state.level) }); shadowAt.dirty = true; setTimeout(() => { $('fade').classList.add('off'); state.busy = false; }, 120); }, calm.matches ? 0 : 420);
 }
 function tap(x, y) {
   if (state.busy) return;
@@ -431,18 +449,18 @@ function tap(x, y) {
   let best = null, d = 1e9;
   for (const p of game.shown) { const [px, py] = project(p.x, state.level >= NEAR ? 0.8 : 0.5, p.z), q = Math.hypot(px - x, py - y) / (p.casa ? 1.8 : 1); if (q < d) { d = q; best = p; } }
   if (best && !(best.casa && onMat(g.x, g.z)) && d < (state.level >= NEAR ? Math.max(16, state.zoom * 1.1) : 14)) { visit(best); return; }
-  const q = streets.nearest(g.x, g.z, state.level < NEAR);
-  if (!world.onLand(g.x, g.z) || !q) return;
-  if (state.level < NEAR) { curtain(() => { put(q.x, q.z); state.level = NEAR; }); return; }
-  if (onMat(g.x, g.z)) { const h = game.home; if (onMat(hero.x, hero.z)) hero.path = [[g.x, g.z]]; else if (!walkTo({ node: h.node }, () => { hero.path = [[g.x, g.z]]; })) return; goal.position.set(g.x, 0.24, g.z); goal.visible = true; return; }
-  if (q.d > 6) return;
+  if (!world.onLand(g.x, g.z)) return;
+  if (state.level < NEAR) { curtain(() => { const q = streets.nearest(g.x, g.z, true) || g; put(q.x, q.z); state.level = NEAR + 1; }, g); return; }
+  const q = streets.nearest(g.x, g.z);
+  if (!q) return;
+  if (onMat(g.x, g.z)) { const h = game.home; if (onMat(hero.x, hero.z)) hero.path = [[g.x, g.z]]; else if (!walkTo(doorOf(h), () => { hero.path = [[g.x, g.z]]; })) return; goal.position.set(g.x, 0.24, g.z); goal.visible = true; return; }
   const to = streets.open(g.x, g.z) ? g : { x: q.x, z: q.z };
   if (walkTo(to)) { goal.position.set(to.x, 0.07, to.z); goal.visible = true; }
 }
 let wheelAt = 0;
 canvas.addEventListener('wheel', (e) => { e.preventDefault(); if (e.timeStamp - wheelAt < 180 || Math.abs(e.deltaY) < 4) return; wheelAt = e.timeStamp; setLevel(state.level + (e.deltaY < 0 ? 1 : -1)); }, { passive: false });
 const night = () => { state.night = !state.night; store.set('night', state.night ? '1' : '0'); paintSky(); write(); };
-const home = () => { state.follow = true; if (state.level < NEAR) state.level = 3; Object.assign(state.goal, { x: hero.x, z: hero.z }); };
+const home = () => { state.follow = true; if (state.level < NEAR) state.level = FOOT; Object.assign(state.goal, { x: hero.x, z: hero.z }); };
 addEventListener('keydown', (e) => {
   if ($('panel').open || e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key.toLowerCase();
@@ -491,16 +509,36 @@ function step(ms) {
   for (const c of ['x', 'z']) state[c] = lerp(state[c], state.goal[c], k);
   if (state.nightK !== +state.night) { state.nightK = Math.abs(state.nightK - state.night) < 0.01 ? +state.night : lerp(state.nightK, +state.night, k); light(); }
   placeCamera();
-  const reach = Math.hypot(state.w, state.h) / 2 / Math.max(zoomFor(NEAR) * 0.8, state.zoom) / Math.sin(state.pitch);
-  world.near.visible = show || state.zoom > 7;
-  if (show && world.build(state.x, state.z, reach + 6, 1)) shadowAt.dirty = true;
+  const reach = Math.hypot(state.w, state.h) / 2 / Math.max(zoomFor(NEAR) * 0.8, state.zoom) / Math.sin(state.pitch), close = state.zoom > 3;
+  world.show(close, !state.level);
+  if (show && !(frames % 12)) city.want(state.x, state.z, Math.max(200, reach + 40));
+  if (show && world.build(state.x, state.z, reach + 14, 1)) shadowAt.dirty = true;
+  writeNames(close);
   view.uCut.value = lerp(view.uCut.value, show ? 1 : 0, k);
   moveOthers(calm.matches ? 0 : dt, time);
-  hero.mesh.visible = show;
-  world.wide.visible = !state.level; world.borders.visible = !show; 
+  hero.mesh.visible = show && close;
   document.body.classList.toggle('whole', !show);
   placeSun(); moveMarks(); movePins(); writeStrip(ms);
   renderer.render(scene, camera);
+}
+/** Street names: on every block from close by, and on the avenues from afar. */
+let laid = '';
+function writeNames(close) {
+  const still = Math.abs(state.zoom / zoomFor(state.level) - 1) < 0.25 && state.level > 0;
+  names.group.visible = still;
+  if (!still) { laid = ''; return; }
+  const z = zoomFor(state.level), small = z < ZOOM[state.level], step = (close ? 90 : 160) / z, turn = Math.round(facing() / (Math.PI / 2) - 0.5), k = [state.level, turn, z.toFixed(2), Math.round(state.x / step), Math.round(state.z / step), close ? city.streets.edges.length : 0].join();
+  if (k === laid) return;
+  laid = k;
+  const R = Math.hypot(state.w, state.h) / 2 / z / Math.sin(state.pitch) + step, inside = (l) => Math.hypot(l.x - state.x, l.z - state.z) < R;
+  if (!close) { names.lay(world.avenues.filter(inside), (small ? 13 : 15) / z, facing(), 6, 330 / z, 70); return; }
+  const list = [];
+  for (const e of streets.edges) { if (!e.name) continue; 
+    if (!e.words) { const w = stretch(e.line), many = w.long > 24 ? [-0.27, 0, 0.27] : [0]; e.words = many.map((k) => ({ name: e.name, rank: e.kind, ...w, x: w.x + w.dx * w.long * k, z: w.z + w.dz * w.long * k, long: k ? w.long * 0.44 : w.long * 0.86 })); }
+    for (const w of e.words) if (inside(w)) list.push(w);
+  }
+  list.sort((a, b) => Math.hypot(a.x - state.x, a.z - state.z) + a.rank * 4 - Math.hypot(b.x - state.x, b.z - state.z) - b.rank * 4);
+  names.lay(list, Math.max(0.78, Math.min(2.3, (small ? 15 : 17) / z)), facing(), 0.06, state.level === NEAR ? 60 : state.level === NEAR + 1 ? 34 : 13);
 }
 const loop = (ms) => { if (!game.still) step(ms); requestAnimationFrame(loop); };
 game.step = step;
@@ -512,20 +550,21 @@ async function start() {
   if (!renderer) { stop(t.ui.noWebgl); return; }
   const get = async (f) => { const r = await fetch(`data/${f}.json`); if (!r.ok) throw Error(f); return r.json(); };
   let data;
-  try { [map, data] = await Promise.all([get('mundo'), get('gimnasios'), document.fonts.load('700 40px Alegreya')]); } catch (e) { console.error(e); stop(t.loadFail); return; }
-  setOrigin(map); streets = new Streets(map); game.sources = data.fuentes; game.map = map;
-  const about = (id) => { const [x, z, ox, oz, node] = map.gyms[id], l = Math.hypot(ox, oz); return { x: x / 10, z: z / 10, out: [ox / l, oz / l], node, door: [streets.nodes[node].x, streets.nodes[node].z] }; };
-  game.gyms = data.gimnasios.map((g, i) => ({ ...g, zone: g.z, ...about(g.id), i, kind: 'gym', r: g.casa ? 2.3 : 1.15, top: g.casa ? 3.9 : 2.3, k: norm([g.n, g.a, g.h, g.z].join(' ')) }));
+  let about;
+  try { [map, data, about] = await Promise.all([get('mundo'), get('gimnasios'), get('ciudad'), document.fonts.load('700 40px Alegreya')]); } catch (e) { console.error(e); stop(t.loadFail); return; }
+  setOrigin(map.origin, about.unit); city = new City(about); streets = city.streets; K = map.unit / about.unit / 10; game.sources = data.fuentes; game.map = map; game.city = city;
+  const at = (id) => { const [x, z, ox, oz, dx, dz] = about.gyms[id], l = Math.hypot(ox, oz); return { x: x / 10, z: z / 10, out: [ox / l, oz / l], door: [dx / 10, dz / 10] }; };
+  game.gyms = data.gimnasios.map((g, i) => ({ ...g, zone: g.z, ...at(g.id), i, kind: 'gym', r: g.casa ? 2.3 : 1.15, top: g.casa ? 3.9 : 2.3, k: norm([g.n, g.a, g.h, g.z].join(' ')) }));
   game.home = game.gyms.find((g) => g.casa);
-  const luna = { id: 'luna', sight: true, i: 0, r: 2, ...about('luna'), kind: 'sight', top: 3 };
-  spots.push(...game.gyms, luna, { id: 'obelisco', kind: 'sight', top: 7.3, x: map.obelisco[0] / 10, z: map.obelisco[1] / 10 });
-  for (const z of map.zones) spots.push({ id: `z-${z.n}`, kind: 'zone', name: z.n, caba: !!z.caba, x: z.c[0] / 10, z: z.c[1] / 10, top: 0 });
+  const luna = { id: 'luna', sight: true, i: 0, r: 2, ...at('luna'), kind: 'sight', top: 3 };
+  spots.push(...game.gyms, luna, { id: 'obelisco', kind: 'sight', top: 23, x: map.obelisco[0] * K, z: map.obelisco[1] * K });
+  for (const z of map.zones) spots.push({ id: `z-${z.n}`, kind: 'zone', name: z.n, caba: !!z.caba, x: z.c[0] * K, z: z.c[1] * K, top: 0 });
   const xs = map.region.flatMap((r) => r[0].filter((_, i) => !(i % 2))), zs = map.region.flatMap((r) => r[0].filter((_, i) => i % 2));
-  box = { x0: Math.min(...xs) / 10, x1: Math.max(...xs) / 10, z0: Math.min(...zs) / 10, z1: Math.max(...zs) / 10 };
+  box = { x0: Math.min(...xs) * K, x1: Math.max(...xs) * K, z0: Math.min(...zs) * K, z1: Math.max(...zs) * K };
   marks.mesh = new InstancedMesh(new OctahedronGeometry(1), new MeshBasicMaterial(), game.gyms.length); marks.mesh.frustumCulled = false; scene.add(marks.mesh);
   game.setFilter({});
   resize();
-  world = new World(map, streets, [...game.gyms, luna]); game.world = world;
+  world = new World(map, city, [...game.gyms, luna]); game.world = world;
   scene.add(world.group);
   hero.mesh = stand(game.look, true); scene.add(hero.mesh);
   const rand = rng(Date.now() & 0xffff);
@@ -543,7 +582,8 @@ async function start() {
   light(); state.yaw = facing();
   Object.assign(state, { x: hero.x, z: hero.z, zoom: zoomFor(state.level) });
   write();
-  world.build(state.x, state.z, 34, 16);
+  await city.want(hero.x, hero.z, 200);
+  world.build(state.x, state.z, 60, 16);
   requestAnimationFrame(loop);
   $('fade').classList.add('off');
   if (!(location.hash.length > 1 && fromHash()) && !store.get('met')) showWelcome(game);

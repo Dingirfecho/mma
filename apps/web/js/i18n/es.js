@@ -66,8 +66,8 @@ export default {
   preview: 'Esto no funciona en la vista de prueba. Usalo en {a}.',
   about: 'De dónde salen los datos',
   aboutText: 'La lista se armó en diciembre de 2026. Los lugares cotejados se revisaron contra sus webs y guías de gimnasios. El resto viene de Overture Maps, sobre todo de páginas públicas de Facebook, y puede haber mudado, cerrado o cambiado de disciplina.',
-  aboutCity: 'Las avenidas, el río, los parques y los barrios salen del plano real. Las casas, los frentes de los gimnasios y las personas de las puertas son ilustrativos. Algunos lugares están corridos hasta tres cuadras para que entren en su manzana: la dirección escrita es la que vale.',
-  aboutMap: 'Plano y lugares: Overture Maps, con calles de © OpenStreetMap contributors (ODbL).',
+  aboutCity: 'Las calles y sus nombres, el río y los parques salen del plano real. La forma y la altura de los edificios se midieron en fotos satelitales de 2023, con un error de unos metros, y los árboles también salen de fotos satelitales. Los colores, los frentes de casas y gimnasios, los autos y las personas son ilustrativos. Cada gimnasio está en su calle: la dirección escrita es la que vale.',
+  aboutMap: 'Plano y lugares: Overture Maps, con calles de © OpenStreetMap contributors (ODbL). Edificios: Open Buildings 2.5D Temporal, de Google (CC BY 4.0). Árboles: mapa de altura de copas de Meta y WRI (CC BY 4.0). Los datos están adaptados.',
   tunes: { dojo: 'El dojo', bag: 'La bolsa', roda: 'La roda', ring: 'El ring', temple: 'El templo' },
   guide: {
     title: 'Fede de La Cueva',

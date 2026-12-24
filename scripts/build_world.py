@@ -1,7 +1,7 @@
-"""Arma apps/web/data/mundo.json, el mapa isométrico: calles, zonas, río, parques y el lugar de cada gimnasio.
+"""Arma apps/web/data/mundo.json, el mapa visto de lejos: avenidas, zonas, río y parques. De cerca está build_city.py.
 Uso: python3 scripts/build_world.py /tmp/overture   (después de build_data.py, que baja lugares, zonas y avenidas)
 Las posiciones van en décimos de unidad; una unidad son 45 metros. x crece al este y z al sur."""
-import collections, heapq, json, math, os, re, sys
+import collections, json, math, os, re, sys
 import pyarrow.compute as pc, pyarrow.dataset as ds, pyarrow.fs as pafs, pyarrow.parquet as pq
 from shapely import wkb, STRtree
 from shapely.geometry import LineString, Point, Polygon, box
@@ -12,7 +12,6 @@ UNIT, LON0, LAT0, KY = 45, -58.4703, -34.61854, 111320  # el centro es La Cueva
 KX = KY * math.cos(math.radians(LAT0))
 HERE = os.path.dirname(os.path.abspath(__file__)); DATA = os.path.join(HERE, '..', 'apps', 'web', 'data')
 CACHE = sys.argv[1] if len(sys.argv) > 1 else '/tmp/overture'
-HALF = {'motorway': 1.3, 'trunk': 1.2, 'primary': 1.1, 'secondary': .95, 'spur': .62}  # medio ancho, con vereda
 exec(re.search(r"PARTIDOS = .*?split\(','\)", open(os.path.join(HERE, 'build_data.py')).read(), re.S)[0])
 
 def fetch(name, path=None, cols=None):
@@ -93,7 +92,7 @@ for d, i, j in pairs:
     m = size[a] + size[b]; xs = [q[0] for q in m]; ys = [q[1] for q in m]
     if max(max(xs) - min(xs), max(ys) - min(ys)) > 2: continue
     up[b] = a; size[a] = m
-RANK = ['motorway', 'trunk', 'primary', 'secondary', 'spur']
+RANK = ['motorway', 'trunk', 'primary', 'secondary']
 def merge(E, limit):
     """Une los tramos seguidos y deja uno solo de cada par de manos paralelas."""
     while True:
@@ -150,81 +149,20 @@ E = merge(tidy(E), 1.6)
 for e in E: e[4] = list(LineString(e[4]).simplify(.12).coords)
 print('calles', len(E), 'esquinas', len({v for e in E for v in e[:2]}))
 
-# --- cada gimnasio, fuera de la calzada y sin encimarse, con su pasaje hasta la avenida ---
-gyms = json.load(open(os.path.join(DATA, 'gimnasios.json')))['gimnasios']
-geo = [LineString(e[4]) for e in E]; tree = STRtree(geo)
+# --- salida ---
 wet = lakes.intersection(land)
-placed, cells = [], collections.defaultdict(list)
-SIGHTS = [dict(id='obelisco', p=[-58.3816, -34.6037]), dict(id='luna', p=[-58.3687, -34.6021], R=2)]
-cells[int(at(*SIGHTS[0]['p'])[0] // 5), int(at(*SIGHTS[0]['p'])[1] // 5)].append((*at(*SIGHTS[0]['p']), 1.6))
-def close(x, y, r):
-    return [q for i in range(int((x - r) // 5), int((x + r) // 5) + 1) for j in range(int((y - r) // 5), int((y + r) // 5) + 1) for q in cells[i, j] if math.dist((x, y), q[:2]) < r]
-spur_tree = []
-for g in [gyms[0], SIGHTS[1], *gyms[1:]]:
-    X, Y = at(*g['p']); R = 2.3 if g.get('casa') else g.get('R', 1.15); found = None
-    for k in range(4000):
-        r = .32 * math.sqrt(k); x, y = X + r * math.cos(k * 2.4), Y + r * math.sin(k * 2.4); p = Point(x, y)
-        if any(math.dist((x, y), q[:2]) < R + q[2] + .25 for q in close(x, y, 6)): continue
-        reach = 14
-        while True:
-            c = tree.query(p.buffer(reach))
-            if len(c) or reach > 400: break
-            reach *= 2
-        if any(p.distance(geo[i]) < HALF[E[i][2]] + R - .1 for i in c): continue
-        if not land.contains(p) or wet.distance(p) < R: continue
-        i = min((j for j in c if E[j][2] not in ('motorway',)), key=lambda j: p.distance(geo[j]), default=min(c, key=lambda j: p.distance(geo[j])))
-        q = geo[i].interpolate(geo[i].project(p)); d = math.dist((x, y), (q.x, q.y)); o = ((q.x - x) / d, (q.y - y) / d)
-        s = LineString([(x + o[0] * R, y + o[1] * R), (q.x, q.y)])
-        if any(Point(b[:2]).distance(s) < b[2] + .3 for b in close((x + q.x) / 2, (y + q.y) / 2, d / 2 + 3)): continue
-        if any(p.distance(t) < R + .45 for t in spur_tree if abs(t.coords[0][0] - x) < 60 and abs(t.coords[0][1] - y) < 60): continue
-        found = (x, y, o, i, geo[i].project(p), (x + o[0] * (R + .3), y + o[1] * (R + .3)), r); break
-    assert found, g
-    x, y, o, i, along, door, r = found
-    cells[int(x // 5), int(y // 5)].append((x, y, R)); placed.append((g, *found)); spur_tree.append(LineString([door, geo[i].interpolate(along)]))
-far = sorted(((p[7] * UNIT, p[0].get('n', '')) for p in placed), reverse=True); print('corridos', [round(f[0]) for f in far[:8]], 'mediana', far[len(far) // 2][0])
-
-# parte las calles donde salen los pasajes
-nodes, node_at = [], {}
-def node(key, p):
-    if key not in node_at: node_at[key] = len(nodes); nodes.append(p)
-    return node_at[key]
-by = collections.defaultdict(list)
-for k, p in enumerate(placed): by[p[4]].append((p[5], k))
-names, out, doors = {'': 0}, [], {}
-name = lambda n: names.setdefault(n, len(names))
-def piece(l, a, b):
-    from shapely.ops import substring
-    return list(substring(l, a, b).coords)
-def add(a, b, n, cls, c):
-    c = [q for i, q in enumerate(c) if not i or math.dist(q, c[i - 1]) > .02]
-    out.append([a, b, name(n), RANK.index(cls), flat(c[1:-1])])
-for i, (a, b, cls, n, c) in enumerate(E):
-    l = geo[i]; prev, run = node(('n', a), c[0]), 0
-    for along, k in sorted(by[i]):
-        along = min(max(along, 0), l.length); q = l.interpolate(along)
-        if along < .6: v = node(('n', a), c[0])
-        elif along > l.length - .6: v = node(('n', b), c[-1])
-        elif along - run < .3 and run: v = prev
-        else: v = node(('s', k), (q.x, q.y)); add(prev, v, n, cls, piece(l, run, along)); prev, run = v, along
-        doors[k] = v
-    add(prev, node(('n', b), c[-1]), n, cls, piece(l, run, l.length))
-places = {}
-for k, (g, x, y, o, i, along, door, r) in enumerate(placed):
-    v = node(('g', k), door); add(doors[k], v, E[i][3], 'spur', [nodes[doors[k]], door]); places[g['id']] = [T(x), T(y), round(o[0] * 100), round(o[1] * 100), v]
-
-# --- densidad: comercios y lugares por celda de 20 unidades ---
-x0, y0, x1, y1 = land.bounds; C = 20; W, H = math.ceil((x1 - x0) / C), math.ceil((y1 - y0) / C); count = collections.Counter()
-for p in fetch('places'):
-    x, y = at(p['bbox']['xmin'], p['bbox']['ymin'])
-    if x0 <= x < x1 and y0 <= y < y1: count[int((x - x0) / C), int((y - y0) / C)] += 1
-dens = ''.join(chr(48 + min(40, round(math.log2(1 + sum(count[i + a, j + b] * w for a, b, w in [(0, 0, .4), (1, 0, .15), (-1, 0, .15), (0, 1, .15), (0, -1, .15)])) * 4))) for j in range(H) for i in range(W))
-
+nodes, node_at, names, out = [], {}, {'': 0}, []
+def node(k, p):
+    if k not in node_at: node_at[k] = len(nodes); nodes.append(p)
+    return node_at[k]
+for a, b, cls, n, c in E: out.append([node(a, c[0]), node(b, c[-1]), names.setdefault(n, len(names)), RANK.index(cls), flat(c[1:-1])])
+x0, y0, x1, y1 = land.bounds
 river = lakes.difference(land.buffer(-.2)).intersection(box(x0 - 60, y0 - 60, x1 + 160, y1 + 60))
 c = lambda g: [T(v) for v in (g.representative_point().x, g.representative_point().y)]
 parts = lambda g: getattr(g, 'geoms', [g])
-world = dict(unit=UNIT, origin=[LON0, LAT0], half=[HALF[k] for k in RANK], region=rings(land, .5, 60), river=rings(river.intersection(land.buffer(.2).union(river.buffer(-6).buffer(7))), 1.2, 150), lakes=rings(wet.intersection(land), .4, 8), parks=rings(green.difference(wet.buffer(.2)), .5, 8),
+world = dict(unit=UNIT, origin=[LON0, LAT0], region=rings(land, .5, 60), river=rings(river.intersection(land.buffer(.2).union(river.buffer(-6).buffer(7))), 1.2, 150), lakes=rings(wet.intersection(land), .4, 8), parks=rings(green.difference(wet.buffer(.2)), .5, 8),
   streams=[flat(l.simplify(.4).coords) for g in streams for l in parts(g.intersection(land.buffer(-2))) if l.length > 4],
   zones=[dict(n=k, c=c(g), r=rings(g, .5, 40)) for k, g in zones.items() if k != 'CABA'] + [dict(n=k, caba=1, c=c(g), r=rings(g, .3, 8)) for k, g in hoods],
-  names=list(names), nodes=flat(nodes), edges=out, dens=dict(x=T(x0), z=T(y0), c=C, w=W, h=H, d=dens), gyms=places, obelisco=[T(v) for v in at(*SIGHTS[0]['p'])])
+  names=list(names), nodes=flat(nodes), edges=out, obelisco=[T(v) for v in at(-58.3816, -34.6037)])
 f = os.path.join(DATA, 'mundo.json'); json.dump(world, open(f, 'w'), ensure_ascii=False, separators=(',', ':'))
 print({k: len(json.dumps(v, separators=(',', ':'))) for k, v in world.items() if isinstance(v, (list, dict))}, os.path.getsize(f), 'nodos', len(nodes), 'tramos', len(out), 'limites', land.bounds)

@@ -5,12 +5,8 @@ export const LANGS = [
 ];
 export let t = null;
 
-export function pickLanguage(saved) {
-  const known = (c) => LANGS.some((l) => l.code === c);
-  if (known(saved)) return saved;
-  for (const l of navigator.languages || []) { const c = l.slice(0, 2).toLowerCase(); if (known(c)) return c; }
-  return 'es';
-}
+/** Spanish, unless the person has chosen another one. */
+export const pickLanguage = (saved) => (LANGS.some((l) => l.code === saved) ? saved : 'es');
 
 export async function load(code) {
   const mod = await import(`./i18n/${code}.js`);

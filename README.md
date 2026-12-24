@@ -57,9 +57,21 @@ python3 scripts/build_data.py /tmp/overture
 python3 scripts/build_world.py /tmp/overture
 ```
 
+La ciudad de cerca (calles con nombre, manzanas, alturas y árboles) está en `apps/web/data/ciudad/`, un archivo cada 1200 metros. Se rehace con estos dos pasos, que tardan alrededor de una hora:
+
+```
+pip install rasterio pyproj numpy
+python3 scripts/fetch_city.py /tmp/ov
+python3 scripts/build_city.py /tmp/ov
+```
+
+Qué es real y qué no: las calles, sus nombres, las manzanas, la altura de cada medio lote y los árboles salen de datos medidos. Los colores, las fachadas, los techos, los autos y la gente son ilustrativos.
+
 ## Fuentes
 
 - Lugares, límites y avenidas: [Overture Maps](https://overturemaps.org), versión 2026-12-16, con datos de Meta, Foursquare, Microsoft y © OpenStreetMap contributors (ODbL).
+- Edificios: [Open Buildings 2.5D Temporal](https://sites.research.google/gr/open-buildings/temporal/), de Google, año 2023 (CC BY 4.0). Alturas medidas en fotos satelitales, adaptadas a medio lote.
+- Árboles: High Resolution Canopy Height Maps, de Meta y World Resources Institute (CC BY 4.0).
 - Webs de los gimnasios: La Cueva, Breakers MMA, MMA GOA, United Fight Center, PFC, Sukata, KMT, Club Center y Fusion Gym.
 - Guías: Wellhub, dondepracticar.com.ar, bjj.space, matdrop.com, gimnasios.com y la lista de escuelas de mmaargentina.com.ar.
 - Tipografías: Alegreya y Tiro Devanagari Hindi (OFL). Gráficos: three.js (MIT).

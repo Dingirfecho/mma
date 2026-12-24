@@ -66,8 +66,8 @@ export default {
   preview: 'This does not work in the preview. Use it at {a}.',
   about: 'Where the data comes from',
   aboutText: 'The list was put together in December 2026. Checked places were compared with their websites and gym directories. The rest comes from Overture Maps, mostly public Facebook pages, and may have moved, closed or changed disciplines.',
-  aboutCity: 'The avenues, the river, the parks and the neighborhoods come from the real map. The houses, the gym fronts and the people at the doors are illustrative. Some places are moved up to three blocks so that they fit on the map: the written address is the one to trust.',
-  aboutMap: 'Map and places: Overture Maps, with streets from © OpenStreetMap contributors (ODbL).',
+  aboutCity: 'The streets and their names, the river and the parks come from the real map. The shape and height of the buildings were measured from 2023 satellite photos, give or take a few metres, and the trees come from satellite photos too. The colors, the fronts of houses and gyms, the cars and the people are illustrative. Each gym is on its own street: the written address is the one to trust.',
+  aboutMap: 'Map and places: Overture Maps, with streets from © OpenStreetMap contributors (ODbL). Buildings: Google\'s Open Buildings 2.5D Temporal (CC BY 4.0). Trees: canopy height map by Meta and WRI (CC BY 4.0). The data has been adapted.',
   tunes: { dojo: 'The dojo', bag: 'The heavy bag', roda: 'The roda', ring: 'The ring', temple: 'The temple' },
   guide: {
     title: 'Fede from La Cueva',
