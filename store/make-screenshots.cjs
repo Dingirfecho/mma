@@ -28,6 +28,9 @@ const SCENES = {
   '6-my-places': (g) => { const some = g.gyms.filter((x) => x.v && !x.casa).slice(0, 5).map((x) => x.id); g.setKept(some.slice(0, 3), some.slice(3)); document.getElementById('b-mine').click(); },
 };
 
+// The window says that it closed a moment later, and only then can another one open.
+const shut = (page) => page.evaluate(() => new Promise((ok) => { const p = document.getElementById('panel'); if (!p.open) { ok(); return; } p.addEventListener('close', () => ok(), { once: true }); p.close(); }));
+
 async function shoot(browser, size) {
   const [width, height, deviceScaleFactor] = SIZES[size];
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor, reducedMotion: 'reduce' }), page = await context.newPage();
@@ -38,7 +41,7 @@ async function shoot(browser, size) {
   await page.evaluate(() => { const g = window.entreno; g.still = true; self.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 10); let now = performance.now() + 100; self.steps = (n) => { for (let i = 0; i < n; i++) g.step(now += 50); }; });
   for (const [name, scene] of Object.entries(SCENES).filter(([name]) => only(Object.keys(SCENES)).includes(name))) {
     const onMap = ['1-la-cueva', '5-map'].includes(name);
-    await page.evaluate(() => document.getElementById('panel').close());
+    await shut(page);
     if (onMap) {
       // The camera travels once, in a small window that is quick to draw. After that only the words change.
       await page.setViewportSize({ width: 240, height: Math.round((240 * height) / width) });
@@ -47,7 +50,7 @@ async function shoot(browser, size) {
     }
     for (const lang of LANGS) {
       const dir = join(__dirname, 'screenshots', lang, size); mkdirSync(dir, { recursive: true });
-      await page.evaluate(() => document.getElementById('panel').close());
+      await shut(page);
       await page.evaluate((l) => window.entreno.setLang(l), lang);
       if (!onMap) { await page.evaluate(`(${scene})(window.entreno)`); await page.waitForTimeout(300); }
       if (name === '2-character') {
@@ -64,6 +67,7 @@ async function shoot(browser, size) {
 
 server.listen(0, async () => {
   const browser = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  await Promise.all(only(Object.keys(SIZES)).map((size) => shoot(browser, size)));
+  // One at a time: a browser slows down the pages that are not in front. To go faster, run the script once for each size.
+  for (const size of only(Object.keys(SIZES))) await shoot(browser, size);
   await browser.close(); server.close();
 });
