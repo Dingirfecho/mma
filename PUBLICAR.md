@@ -33,6 +33,7 @@ No hace falta ninguna Mac. Las claves se cargan en [Settings → Secrets and var
 
 - **Publicar apps**, iPhone: firma y sube a TestFlight. Android, la primera vez: desmarcar *Subir a Google Play*, descargar `android-aab` y subirlo a mano en *Prueba interna*.
 - **Cargar ficha de Apple**: textos, capturas, categoría, precio, países (todos menos China) y el último build. No envía a revisión.
+- **Cargar notas de Apple**: las respuestas para quien revisa, desde `store/notas-apple.txt`. También dice en qué estado está la versión.
 - **Cargar ficha de Google Play**: textos, imágenes y contacto. Necesita `GOOGLE_PLAY_STORE` (el JSON de la cuenta de servicio) y que esa cuenta tenga permiso sobre esta app.
 
 Si la cuenta de Play es **personal y creada después del 13 de noviembre de 2023**, Google exige una prueba cerrada con al menos 12 personas durante 14 días seguidos antes de publicar ([regla de Google](https://support.google.com/googleplay/android-developer/answer/14151465)).

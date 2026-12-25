@@ -1,0 +1,27 @@
+1. SCREEN RECORDING
+A recording made on a physical iPhone is available and can be attached on request. The app has no accounts, no user-generated content shared with others and no paid content, so none of those flows exist. The only permission it asks for is location, and only after tapping "Near me".
+
+2. PURPOSE AND AUDIENCE
+Dónde Entreno ("where I train") is a guide to more than 1,000 martial arts gyms in the city of Buenos Aires, Argentina, and its suburbs. This information is scattered across social media pages and directories, so it is hard to know what can be trained near home. The app puts it on one 3D map that the user walks through with their own character, with filters by discipline and area. It is for people aged 13 and over who train, or want to start training, MMA, jiu jitsu, boxing or another martial art. It starts at La Cueva Dojo, the developer's own dojo.
+
+3. HOW TO USE THE MAIN FEATURES
+No login, setup or sample files are needed. The app opens in Spanish. To change it, tap "ES" at the top and choose English.
+- Launch: the map opens at the door of La Cueva Dojo, with a short welcome. "Start walking" closes it.
+- Tap a street to walk. Tap a gym to see its card, with its address, disciplines and directions.
+- "Gyms" opens the list, with search and filters by discipline and area.
+- "Near me" sorts the list by distance. Outside Buenos Aires, the app says that you are outside the area of the map.
+- The person icon opens the character creator.
+- "My places" keeps favorites and gyms where the user has trained, saved only on the device.
+- "More" has the music, the data sources and the privacy policy.
+
+4. EXTERNAL SERVICES
+None are needed for the app to work. There is no data provider, authentication, payment, advertising, analytics or AI service connected to it. The map and the gym list are inside the app and work offline. Location is used only on the device and is never stored or sent. Some buttons open other apps or the browser, only when tapped: Google Maps for directions, WhatsApp, phone calls, Instagram, Facebook and gym websites.
+
+5. REGIONAL DIFFERENCES
+None. The app works the same in every region. All the gyms are in the Buenos Aires area. The text is available in Spanish, English, Portuguese, French, Greek and Hindi, and the user can change the language at any time.
+
+6. REGULATED INDUSTRY OR THIRD-PARTY MATERIAL
+The app is not in a regulated industry. The gym list and the map use open data under open licenses, credited inside the app: Overture Maps, with streets from OpenStreetMap contributors (ODbL); Google Open Buildings 2.5D Temporal (CC BY 4.0); and the canopy height map by Meta and WRI (CC BY 4.0). Gym names appear only to identify each place, and the app does not claim any affiliation with them. The La Cueva Dojo name and sign belong to the developer's own dojo. The characters, music and texts were made for this app, with the help of AI tools. Open-source components (three.js, Capacitor and two fonts) are used under their licenses.
+
+7. IN-APP PURCHASE
+None. The app is free and has nothing to buy.

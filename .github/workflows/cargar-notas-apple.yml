@@ -1,0 +1,24 @@
+# Carga las notas para la revisión de Apple y muestra el estado de la versión. No envía nada.
+name: Cargar notas de Apple
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+concurrency: cargar-ficha-apple
+
+jobs:
+  notas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 24, package-manager-cache: false }
+      - run: node store/cargar-notas-apple.mjs
+        env:
+          P8: ${{ secrets.APPLE_APP_STORE }}
+          KEY_ID: ${{ secrets.APPLE_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APPLE_ISSUER_ID }}
+          APP_ID: fit.artesmarciales.dondeentreno
