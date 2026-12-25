@@ -128,6 +128,7 @@ export default {
     share: 'Partager',
     privacy: 'Votre position, vos lieux et votre personnage restent sur votre appareil. Il n’y a ni compte, ni publicité, ni statistiques d’usage.',
     policy: 'Politique de confidentialité',
+    app: 'L’app sur {a}',
     musicNote: 'La musique est originale et produite sur votre appareil.',
   },
   look: {

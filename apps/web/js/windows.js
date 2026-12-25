@@ -6,7 +6,7 @@ import { GUIDE, whatsapp } from './guide.js';
 import { portrait } from './studio.js';
 import { trainer } from './trainers.js';
 import { backup, hosted, poster, restore, saveFile } from './keep.js';
-import { DOMAIN } from './config.js';
+import { DOMAIN, STORES } from './config.js';
 import * as audio from './audio.js';
 
 const panel = $('panel'), PAGE = 24;
@@ -154,7 +154,7 @@ export function showWelcome(game) {
   const g = t.guide, box = el('div', '', 'hello'), c = el('canvas'), text = el('div'), row = el('div', '', 'row'), langs = el('div', '', 'chips langs');
   c.width = 380; c.height = 500; c.setAttribute('aria-hidden', 'true');
   for (const l of LANGS) { const b = button(l.label, async () => { await game.setLang(l.code); showWelcome(game); }, 'act'); b.lang = l.code; b.setAttribute('aria-pressed', String(l.code === t.code)); langs.append(b); }
-  row.append(button(g.make, () => showCreator(game), 'act main'), button(g.start, close, 'act'), button(t.ui.guide, () => showGuide(game), 'act'), whatsapp());
+  row.append(button(g.make, () => showCreator(game), 'act main'), button(g.start, close, 'act'), button(t.ui.guide, () => showGuide(game), 'act'), whatsapp(), ...stores());
   text.append(el('p', g.hello, 'big'), el('p', g.why), el('p', g.how), row);
   box.append(c, text);
   store.set('met', '1');
@@ -171,10 +171,12 @@ function showMusic(game) {
   }
   show(t.ui.music, c, el('p', t.ui.musicNote, 'note'));
 }
+const stores = () => (self.NATIVE ? [] : STORES.map(([name, href]) => outside(href, fill(t.ui.app, { a: name }))));
 export function showMore(game) {
   const ul = el('ul', '', 'list'), u = t.ui;
   for (const [text, go] of [[u.again, () => showWelcome(game)], [u.character, () => showCreator(game)], [u.mine, () => showMine(game)], [t.near, () => showGuide(game, true)], [u.music, () => showMusic(game)], [t.language, () => showLanguages(game)], [t.about, showAbout]]) { const li = el('li'); li.append(button(text, go)); ul.append(li); }
-  show(u.more, ul, whatsapp());
+  const foot = el('div', '', 'row'); foot.append(whatsapp(), ...stores());
+  show(u.more, ul, foot);
 }
 export function showLanguages(game) {
   const ul = el('ul', '', 'list');
