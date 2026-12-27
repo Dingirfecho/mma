@@ -8,6 +8,8 @@
 
 **Keywords** (App Store, 100 max): mma,bjj,jiu jitsu,boxing,muay thai,kickboxing,karate,judo,taekwondo,dojo,buenos aires,gym,travel
 
+**News** (what is new in this version, 500 max): New: What should I train? Say why you want to train (health, fun, your kids, meeting people, competing, the UFC) and the app recommends a martial art, explains why and shows you where to practise it.
+
 ## Description (both stores)
 
 You start at the door of La Cueva Dojo, on Avenida Gaona. From there, a scale model of Buenos Aires and its suburbs opens up, with more than a thousand places to train.
@@ -15,6 +17,7 @@ You start at the door of La Cueva Dojo, on Avenida Gaona. From there, a scale mo
 Dónde Entreno ("where I train") is a guide you walk through. You create a character, follow the avenues and stop at the door of each gym.
 
 FIND WHERE TO TRAIN
+• "What should I train?" Answer three questions and get a recommended martial art, the reason for it and where to practise it.
 • MMA, jiu jitsu, boxing, kickboxing, muay thai, taekwondo, karate, judo, kung fu, aikido, capoeira, self-defense and tai chi.
 • Search by name, neighborhood, street, area or discipline.
 • "Near me" sorts the gyms by distance.

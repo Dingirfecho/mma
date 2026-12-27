@@ -8,6 +8,8 @@
 
 **Keywords** (App Store, 100 max): mma,jiu-jitsu,jjb,boxe,muay thaï,kickboxing,karaté,judo,taekwondo,dojo,buenos aires,salle,carte
 
+**News** (what is new in this version, 500 max): Nouveau : Que me conseillez-vous ? Dites pourquoi vous voulez vous entraîner (santé, plaisir, vos enfants, rencontres, compétition, UFC) et l’app vous conseille un art martial, explique pourquoi et montre où le pratiquer.
+
 ## Description (both stores)
 
 Vous commencez à la porte de La Cueva Dojo, sur l’avenue Gaona. De là s’ouvre une maquette de la ville de Buenos Aires et de sa banlieue, avec plus de mille lieux où s’entraîner.
@@ -15,6 +17,7 @@ Vous commencez à la porte de La Cueva Dojo, sur l’avenue Gaona. De là s’ou
 Dónde Entreno (« où je m’entraîne ») est un guide qui se parcourt à pied. Vous créez un personnage, suivez les avenues et vous arrêtez à la porte de chaque salle.
 
 TROUVEZ OÙ VOUS ENTRAÎNER
+• « Que me conseillez-vous ? » Répondez à trois questions et recevez un art martial conseillé, la raison et où le pratiquer.
 • MMA, jiu-jitsu, boxe, kickboxing, muay thaï, taekwondo, karaté, judo, kung-fu, aïkido, capoeira, self-défense et tai-chi.
 • Cherchez par nom, quartier, rue, zone ou discipline.
 • « Près de moi » classe les salles par distance.

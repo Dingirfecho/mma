@@ -1,7 +1,7 @@
 {
   "name": "donde-entreno-app",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "iPhone and Android apps of Dónde Entreno (Capacitor, wraps apps/web).",
   "scripts": {
     "build": "node build-www.mjs",

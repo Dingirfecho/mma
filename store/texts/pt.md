@@ -8,6 +8,8 @@
 
 **Keywords** (App Store, 100 max): mma,jiu-jitsu,bjj,boxe,muay thai,kickboxing,karatê,judô,taekwondo,dojo,buenos aires,academia
 
+**News** (what is new in this version, 500 max): Novo: O que é melhor eu treinar? Conte para que você quer treinar (saúde, diversão, seus filhos, conhecer gente, competir, o UFC) e o app recomenda uma arte marcial, explica por quê e mostra onde praticar.
+
 ## Description (both stores)
 
 Você começa na porta do La Cueva Dojo, na avenida Gaona. Dali se abre uma maquete da cidade de Buenos Aires e da Grande Buenos Aires, com mais de mil lugares para treinar.
@@ -15,6 +17,7 @@ Você começa na porta do La Cueva Dojo, na avenida Gaona. Dali se abre uma maqu
 Dónde Entreno ("onde eu treino") é um guia para percorrer a pé. Você cria um personagem, anda pelas avenidas e para na porta de cada academia.
 
 ENCONTRE ONDE TREINAR
+• "O que é melhor eu treinar?" Responda a três perguntas e receba uma arte marcial recomendada, o motivo e onde praticar.
 • MMA, jiu-jitsu, boxe, kickboxing, muay thai, taekwondo, karatê, judô, kung fu, aikido, capoeira, defesa pessoal e tai chi.
 • Busque por nome, bairro, rua, região ou modalidade.
 • "Perto de mim" ordena as academias por distância.

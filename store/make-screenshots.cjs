@@ -26,6 +26,7 @@ const SCENES = {
   '4-schedule': (g) => { g.setFilter({ disc: '' }); return import('/js/windows.js').then((m) => m.showGym(g, g.home)); },
   '5-map': (g) => g.overview(),
   '6-my-places': (g) => { const some = g.gyms.filter((x) => x.v && !x.casa).slice(0, 5).map((x) => x.id); g.setKept(some.slice(0, 3), some.slice(3)); document.getElementById('b-mine').click(); },
+  '7-pick': () => { document.getElementById('b-more').click(); document.querySelectorAll('#p-body .list button')[1].click(); },
 };
 
 // The window says that it closed a moment later, and only then can another one open.

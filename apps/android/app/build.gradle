@@ -15,7 +15,7 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         // En GitHub Actions el número de build y la versión llegan por variables de entorno
         versionCode((System.getenv("VERSION_CODE") ?: "1") as Integer)
-        versionName(System.getenv("VERSION_NAME") ?: "1.0.0")
+        versionName(System.getenv("VERSION_NAME") ?: "1.1.0")
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

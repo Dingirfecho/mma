@@ -208,6 +208,10 @@ jobs:
           path: apps/android/app/build/outputs/bundle/release/app-release.aab
           retention-days: 7
 
+      - name: Novedades de la versión
+        if: inputs.subir_play
+        run: node store/novedades-play.mjs "$RUNNER_TEMP/whatsnew"
+
       - name: Subir a Google Play
         if: inputs.subir_play
         uses: r0adkll/upload-google-play@v1
@@ -217,3 +221,4 @@ jobs:
           releaseFiles: apps/android/app/build/outputs/bundle/release/app-release.aab
           track: ${{ inputs.pista_android }}
           status: ${{ inputs.estado_android }}
+          whatsNewDirectory: ${{ runner.temp }}/whatsnew

@@ -1,12 +1,12 @@
 // Lee los textos de las tiendas de store/texts/<idioma>.md y comprueba los largos máximos.
 import { readFileSync } from 'node:fs';
 
-const MAX = { name: 30, subtitle: 30, short: 80, keywords: 100, description: 4000 };
+const MAX = { name: 30, subtitle: 30, short: 80, keywords: 100, news: 500, description: 4000 };
 export const texts = Object.fromEntries(['es', 'en', 'pt', 'fr', 'el', 'hi'].map((l) => {
   const file = readFileSync(new URL(`texts/${l}.md`, import.meta.url), 'utf8');
   const line = (title) => file.match(new RegExp(`^\\*\\*${title}\\*\\*[^:]*: (.+)$`, 'm'))?.[1].trim();
   const t = {
-    name: line('Name'), subtitle: line('Subtitle'), short: line('Short description'), keywords: line('Keywords'),
+    name: line('Name'), subtitle: line('Subtitle'), short: line('Short description'), keywords: line('Keywords'), news: line('News'),
     description: file.split(/^## Description.*$/m)[1]?.trim(),
   };
   for (const [k, max] of Object.entries(MAX)) {

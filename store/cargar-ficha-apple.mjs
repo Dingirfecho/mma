@@ -26,9 +26,18 @@ const [app] = await api('GET', `/v1/apps?filter[bundleId]=${APP_ID}`);
 if (!app) throw new Error(`El identificador ${APP_ID} ya está registrado. Falta crear la app en App Store Connect: Apps, botón +.`);
 console.log(`App: ${app.attributes.name}`);
 
-const [current] = await api('GET', `/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS&limit=1`);
-if (!current) throw new Error('La app no tiene ninguna versión de iOS.');
-if (current.attributes.appStoreState !== 'PREPARE_FOR_SUBMISSION') throw new Error(`La versión está en ${current.attributes.appStoreState}: no se toca.`);
+const versions = await api('GET', `/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS&limit=20`);
+if (!versions.length) throw new Error('La app no tiene ninguna versión de iOS.');
+const stateOf = (v) => v.attributes.appStoreState, live = versions.find((v) => stateOf(v) === 'READY_FOR_SALE');
+let current = versions.find((v) => stateOf(v) === 'PREPARE_FOR_SUBMISSION');
+if (!current) {
+  // Una versión nueva se abre solo cuando la anterior ya está en la tienda y el número cambió.
+  const busy = versions.find((v) => !['READY_FOR_SALE', 'REPLACED_WITH_NEW_VERSION', 'REMOVED_FROM_SALE', 'DEVELOPER_REMOVED_FROM_SALE'].includes(stateOf(v)));
+  if (busy || !live) throw new Error(`La versión está en ${stateOf(busy || versions[0])}: no se toca.`);
+  if (live.attributes.versionString === version) throw new Error(`La ${version} ya está publicada. Falta subir el número en apps/app/package.json.`);
+  current = await api('POST', '/v1/appStoreVersions', { type: 'appStoreVersions', attributes: { platform: 'IOS', versionString: version, releaseType: 'AFTER_APPROVAL' }, relationships: { app: link('apps', app.id) } });
+  console.log(`Versión abierta: ${version}`);
+}
 await api('PATCH', `/v1/appStoreVersions/${current.id}`, { type: 'appStoreVersions', id: current.id, attributes: { versionString: version } });
 
 const infos = await api('GET', `/v1/apps/${app.id}/appInfos`);
@@ -56,6 +65,7 @@ await step('Build', async () => {
   return `${number} ${processingState}`;
 });
 await step('Precio', async () => {
+  if (live) return 'no se toca, la app ya está publicada';
   const [free] = (await api('GET', `/v1/apps/${app.id}/appPricePoints?filter[territory]=USA&limit=200`)).filter((p) => Number(p.attributes.customerPrice) === 0);
   await api('POST', '/v1/appPriceSchedules', {
     type: 'appPriceSchedules',
@@ -84,7 +94,7 @@ for (const [locale, l] of Object.entries(LOCALES)) {
     // Creating a language above may create its version text too, so the list is read again each time.
     const listing = await api('GET', `/v1/appStoreVersions/${current.id}/appStoreVersionLocalizations?limit=50`);
     const words = await put('appStoreVersionLocalizations', listing, locale, { appStoreVersion: link('appStoreVersions', current.id) },
-      { description: t.description, keywords: t.keywords, supportUrl: site, marketingUrl: site });
+      { description: t.description, keywords: t.keywords, supportUrl: site, marketingUrl: site, ...(live && { whatsNew: t.news }) });
     console.log(`Textos: ${locale}`);
     if (!process.env.SOLO_TEXTOS) await screenshots(words.id, locale, l);
   } catch (e) { failed++; console.log(`::error::${locale}: ${e.message}`); }

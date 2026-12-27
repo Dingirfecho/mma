@@ -9,6 +9,7 @@ No login, setup or sample files are needed. The app opens in Spanish. To change 
 - Launch: the map opens at the door of La Cueva Dojo, with a short welcome. "Start walking" closes it.
 - Tap a street to walk. Tap a gym to see its card, with its address, disciplines and directions.
 - "Gyms" opens the list, with search and filters by discipline and area.
+- "What should I train?" (in the welcome, in "Gyms" and in "More") asks three questions and recommends a martial art and places to train it. The answers are not stored or sent. It is general orientation, not medical advice.
 - "Near me" sorts the list by distance. Outside Buenos Aires, the app says that you are outside the area of the map.
 - The person icon opens the character creator.
 - "My places" keeps favorites and gyms where the user has trained, saved only on the device.
