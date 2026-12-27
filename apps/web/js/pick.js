@@ -37,10 +37,10 @@ export function rank({ goal, style, age }) {
 }
 const teaches = (g, art) => (art === 'sam' ? SWORD.test(g.n) : (g.d || []).includes(art));
 
-/** La Cueva's classes of an art for that person. Boxing shares its class with kick boxing. */
+/** La Cueva's classes of an art for that person. Boxing shares its class with kick boxing, and BJJ Kids has no age limits. */
 export function classesFor(home, art, { goal, age }) {
   const kid = goal === 'kids' ? age : 'adult', key = { box: 'kick', sam: 'otra' }[art] || art;
-  const fits = (n) => (n === 'Taekwondo 4 a 7' ? kid === 'small' : n === 'BJJ Kids' ? kid === 'small' || kid === 'mid' : kid === 'teen' || kid === 'adult' || (kid === 'mid' && n === 'Taekwondo +8'));
+  const fits = (n) => (n === 'Taekwondo 4 a 7' ? kid === 'small' : n === 'BJJ Kids' ? kid !== 'adult' : kid === 'teen' || kid === 'adult' || (kid === 'mid' && n === 'Taekwondo +8'));
   return home.clases.filter(([d, n]) => d === key && fits(n));
 }
 const EXTRAS = { health: ['Funcional', 'Stretching'] };
@@ -74,7 +74,7 @@ export function showPick(game) {
     text.append(el('h3', home.n), el('p', `${home.a}, ${home.h}`));
     if (best !== art) text.append(el('p', fill(p.instead, { a: lower(artName(art)), b: lower(artName(best)) })));
     text.append(times);
-    if (answers.goal === 'kids') text.append(el('p', p.askAge, 'soft'));
+    if (answers.age === 'teen' && answers.goal === 'kids') text.append(el('p', p.askAge, 'soft'));
     row.append(whatsapp(), button(t.week, () => showGym(game, home, () => result(art)), 'act'));
     text.append(row); box.append(face(GUIDE), text);
     return box;
