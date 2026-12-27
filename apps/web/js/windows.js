@@ -7,6 +7,7 @@ import { portrait } from './studio.js';
 import { trainer } from './trainers.js';
 import { backup, hosted, poster, restore, saveFile } from './keep.js';
 import { DOMAIN, STORES } from './config.js';
+import { showPick } from './pick.js';
 import * as audio from './audio.js';
 
 const panel = $('panel'), PAGE = 24;
@@ -36,16 +37,16 @@ export const routeLink = (g) => `https://www.google.com/maps/dir/?api=1&destinat
 const howMany = (n) => (n === 1 ? t.one : fill(t.count, { n }));
 
 const outside = (href, text, cls = 'act') => { const a = el('a', text, cls); a.href = href; if (!href.startsWith('tel:')) { a.target = '_blank'; a.rel = 'noopener'; } return a; };
-const list = (items, cls = 'list gyms') => { const u = el('ul', '', cls); u.append(...items); return u; };
-const face = (cfg, w = 200, h = 240) => { const c = el('canvas'); c.width = w; c.height = h; c.setAttribute('aria-hidden', 'true'); requestAnimationFrame(() => portrait(c, cfg, h > w)); return c; };
+export const list = (items, cls = 'list gyms') => { const u = el('ul', '', cls); u.append(...items); return u; };
+export const face = (cfg, w = 200, h = 240) => { const c = el('canvas'); c.width = w; c.height = h; c.setAttribute('aria-hidden', 'true'); requestAnimationFrame(() => portrait(c, cfg, h > w)); return c; };
 
 // --- La Cueva's week, always in Buenos Aires time ------------------------------------
 function clock() {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'America/Argentina/Buenos_Aires', weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map((x) => [x.type, x.value]));
   return { day: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(p.weekday), at: `${p.hour}:${p.minute}` };
 }
-const className = (n) => t.classNames[n] || n;
-const dayName = (d) => new Intl.DateTimeFormat(t.code, { weekday: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 10, 1 + d)));
+export const className = (n) => t.classNames[n] || n;
+export const dayName = (d) => new Intl.DateTimeFormat(t.code, { weekday: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 10, 1 + d)));
 const classesOn = (g, day) => g.clases.flatMap(([, n, when]) => when.filter(([d]) => d === day).map(([, at]) => [at, className(n)])).sort();
 /** One line with what is left of today at La Cueva. */
 export function todayAt(g) {
@@ -65,8 +66,8 @@ function weekOf(g) {
 }
 
 // --- the guide --------------------------------------------------------------------
-function rowOf(game, g) {
-  const li = el('li'), b = button('', () => showGym(game, g)), name = el('b', g.n);
+export function rowOf(game, g, back) {
+  const li = el('li'), b = button('', () => showGym(game, g, back)), name = el('b', g.n);
   if (game.liked.has(g.id)) name.append(' ★');
   if (game.trained.has(g.id)) name.append(' ✓');
   b.append(name, el('span', `${g.a}, ${place(g)}`), el('span', discs(g)), el('i', game.me ? far(g.away) : ''), el('em', t[`v${g.v}`], `v${g.v}`));
@@ -81,7 +82,7 @@ function homeCard(game) {
   return box;
 }
 const group = (label, options) => { const g = el('optgroup'); g.label = label; g.append(...options); return g; };
-function zoneSelect(game, change) {
+export function zoneSelect(game, change) {
   const s = el('select'), opt = (v, n) => { const o = el('option', n); o.value = v; return o; }, sorted = (f) => [...new Set(f)].sort((a, b) => a.localeCompare(b, 'es'));
   s.append(opt('', t.allZones), group('CABA', [opt('CABA', 'CABA'), ...sorted(game.gyms.filter((g) => g.zone === 'CABA').map((g) => g.h)).map((h) => opt(`~${h}`, h))]), group('Gran Buenos Aires', sorted(game.gyms.map((g) => g.zone)).filter((z) => z !== 'CABA').map((z) => opt(z, z))));
   s.setAttribute('aria-label', t.zone); s.value = game.filter.zone; if (s.selectedIndex < 0) s.value = '';
@@ -111,13 +112,13 @@ export function showGuide(game, near = false) {
     results.replaceChildren(head, found.length ? list(found.slice(0, shown).map((g) => rowOf(game, g))) : el('p', t.none));
     if (found.length > shown) results.append(more);
   }
-  draw(); box.append(homeCard(game), tools, chips, said, results);
+  draw(); box.append(homeCard(game), button(t.pick.open, () => showPick(game), 'act wide'), tools, chips, said, results);
   show(t.ui.guide, box);
   if (near && !game.me) here.click();
 }
 
-/** Everything about one place. */
-export function showGym(game, g) {
+/** Everything about one place. `back` is where the last button returns, when it is not the guide. */
+export function showGym(game, g, back) {
   const box = el('div', '', 'gym'), text = el('div'), acts = el('div', '', 'row'), marks = el('div', '', 'row'), src = el('p', `${t.sources}: `, 'note'), u = t.ui;
   const mark = (name, has, go) => { const b = button(name, () => { go(); b.setAttribute('aria-pressed', String(has())); }, 'act'); b.setAttribute('aria-pressed', String(has())); return b; };
   acts.append(button(t.seeIt, () => { panel.close(); game.jump(g); }, 'act main'), button(u.walk, () => { panel.close(); game.walk(g); }, 'act'), outside(routeLink(g), t.go));
@@ -131,7 +132,7 @@ export function showGym(game, g) {
   g.s.forEach((k, i) => { if (i) src.append(', '); src.append(outside(game.sources[k], new URL(game.sources[k]).hostname.replace('www.', ''), '')); });
   text.append(el('p', `${g.a}, ${place(g)}${game.me ? ` · ${far(g.away)}` : ''}`, 'big'), el('p', discs(g)), el('p', t[`v${g.v}long`], g.v ? 'note' : 'note weak'), acts, marks);
   box.append(face(g.casa ? GUIDE : trainer(g)), text);
-  show(g.n, box, g.casa && el('h3', t.week), g.casa && weekOf(g), g.casa && el('p', t.schedNote, 'note'), src, button(u.back, () => showGuide(game), 'act'));
+  show(g.n, box, g.casa && el('h3', t.week), g.casa && weekOf(g), g.casa && el('p', t.schedNote, 'note'), src, button(back ? t.pick.back : u.back, back || (() => showGuide(game)), 'act'));
 }
 const phone = (s) => { const m = /^\+54(9?)(11)(\d{4})(\d{4})$/.exec(s.replace(/[^\d+]/g, '')); return m ? `+54 ${m[1] ? '9 ' : ''}${m[2]} ${m[3]}-${m[4]}` : s; };
 
@@ -154,7 +155,7 @@ export function showWelcome(game) {
   const g = t.guide, box = el('div', '', 'hello'), c = el('canvas'), text = el('div'), row = el('div', '', 'row'), langs = el('div', '', 'chips langs');
   c.width = 380; c.height = 500; c.setAttribute('aria-hidden', 'true');
   for (const l of LANGS) { const b = button(l.label, async () => { await game.setLang(l.code); showWelcome(game); }, 'act'); b.lang = l.code; b.setAttribute('aria-pressed', String(l.code === t.code)); langs.append(b); }
-  row.append(button(g.make, () => showCreator(game), 'act main'), button(g.start, close, 'act'), button(t.ui.guide, () => showGuide(game), 'act'), whatsapp(), ...stores());
+  row.append(button(g.make, () => showCreator(game), 'act main'), button(t.pick.open, () => showPick(game), 'act main'), button(g.start, close, 'act'), button(t.ui.guide, () => showGuide(game), 'act'), whatsapp(), ...stores());
   text.append(el('p', g.hello, 'big'), el('p', g.why), el('p', g.how), row);
   box.append(c, text);
   store.set('met', '1');
@@ -174,7 +175,7 @@ function showMusic(game) {
 const stores = () => (self.NATIVE ? [] : STORES.map(([name, href]) => outside(href, fill(t.ui.app, { a: name }))));
 export function showMore(game) {
   const ul = el('ul', '', 'list'), u = t.ui;
-  for (const [text, go] of [[u.again, () => showWelcome(game)], [u.character, () => showCreator(game)], [u.mine, () => showMine(game)], [t.near, () => showGuide(game, true)], [u.music, () => showMusic(game)], [t.language, () => showLanguages(game)], [t.about, showAbout]]) { const li = el('li'); li.append(button(text, go)); ul.append(li); }
+  for (const [text, go] of [[u.again, () => showWelcome(game)], [t.pick.open, () => showPick(game)], [u.character, () => showCreator(game)], [u.mine, () => showMine(game)], [t.near, () => showGuide(game, true)], [u.music, () => showMusic(game)], [t.language, () => showLanguages(game)], [t.about, showAbout]]) { const li = el('li'); li.append(button(text, go)); ul.append(li); }
   const foot = el('div', '', 'row'); foot.append(whatsapp(), ...stores());
   show(u.more, ul, foot);
 }

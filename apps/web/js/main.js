@@ -16,6 +16,7 @@ import { dressFor, trainer } from './trainers.js';
 import * as audio from './audio.js';
 import { $, button, el, icon, store } from './dom.js';
 import { discs, far, fill, place, routeLink, showGuide, showGym, showLanguages, showMine, showMore, showWelcome, todayAt } from './windows.js';
+import { showPick } from './pick.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const lerp = (a, b, k) => a + (b - a) * k, TAU = Math.PI * 2;
@@ -292,7 +293,7 @@ function showSpot() {
     star.innerHTML = icon('star'); star.setAttribute('aria-label', u.like); star.title = u.like; star.setAttribute('aria-pressed', String(game.liked.has(p.id)));
     if (p.casa) foot.append(star, button(t.enter, game.enter)); else foot.append(star);
     foot.append(a, button(p.casa ? t.week : u.details, () => showGym(game, p), 'main'));
-  } else if (guide) { portrait(pic, GUIDE); foot.append(button(t.guide.make, () => { closeSpot(); showCreator(game); }), button(u.guide, () => { closeSpot(); showGuide(game); }, 'main')); }
+  } else if (guide) { portrait(pic, GUIDE); foot.append(button(t.guide.make, () => { closeSpot(); showCreator(game); }), button(t.pick.open, () => { closeSpot(); showPick(game); }), button(u.guide, () => { closeSpot(); showGuide(game); }, 'main')); }
   foot.append(button(u.close, () => { closeSpot(); state.follow = true; canvas.focus({ preventScroll: true }); }));
   $('info').scrollTop = 0;
 }
@@ -485,7 +486,7 @@ on('b-near', () => { closeSpot(); showGuide(game, true); }); on('b-mine', () => 
 for (const kind of ['pointerup', 'keydown']) addEventListener(kind, () => audio.wake(), { capture: true }); // browsers allow sound only after a touch
 new ResizeObserver(() => document.documentElement.style.setProperty('--strip', `${$('strip').offsetHeight}px`)).observe($('strip'));
 addEventListener('resize', () => { resize(); shadowAt.dirty = true; });
-const fromHash = () => { const g = game.gyms.find((x) => x.id === decodeURIComponent(location.hash.slice(1))); if (g) { if (!game.fits(g)) game.setFilter({ q: '', disc: '', zone: '', sure: false }); game.jump(g); } return g; };
+const fromHash = () => { if (location.hash === '#elegir') { showPick(game); return true; } const g = game.gyms.find((x) => x.id === decodeURIComponent(location.hash.slice(1))); if (g) { if (!game.fits(g)) game.setFilter({ q: '', disc: '', zone: '', sure: false }); game.jump(g); } return g; };
 addEventListener('hashchange', fromHash);
 
 // --- texts ------------------------------------------------------------------------------

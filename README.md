@@ -20,6 +20,7 @@ Después, abrir `http://localhost:8000/apps/web/`.
 - Empieza en la puerta de La Cueva, donde recibe Fede.
 - Tiene un creador de personajes con ropa de artes marciales y razas de fantasía y del folklore japonés, coreano y chino.
 - La guía busca por nombre, barrio, calle, zona o disciplina.
+- "¿Qué me conviene entrenar?" hace tres preguntas y recomienda un arte marcial, explica por qué y dice dónde, con La Cueva primero. Se puede enlazar directo con `#elegir`.
 - "Cerca mío" ordena por distancia en línea recta. La ubicación no sale del dispositivo.
 - Guarda favoritos y lugares donde ya se entrenó. Se exportan como imagen o como copia para otro equipo.
 - La música es original y se sintetiza en el navegador.
@@ -46,6 +47,7 @@ Son la misma web, empaquetada con Capacitor (`apps/app`, `apps/ios`, `apps/andro
 - `scripts/curado.json`: los gimnasios cotejados a mano, los que hay que excluir y las disciplinas corregidas.
 - `apps/web/js/config.js`: nombre y dominio.
 - `apps/web/js/guide.js`: Fede y el número de WhatsApp.
+- `apps/web/js/pick.js`: qué artes se recomiendan para cada motivo. Los textos están en `pick`, en cada idioma.
 - `apps/web/js/beings.js`: las razas. `wardrobe.js` y `people.js`: la ropa.
 - `apps/web/js/i18n/`: los textos. `node scripts/check-i18n.mjs` avisa si falta algo en algún idioma.
 
